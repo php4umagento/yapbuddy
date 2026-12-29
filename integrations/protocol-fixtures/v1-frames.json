@@ -1,0 +1,44 @@
+{
+  "v": 1,
+  "hello": {
+    "v": 1,
+    "type": "hello",
+    "backend": "hermes",
+    "accountId": "acc_example",
+    "token": "ybp_example"
+  },
+  "hello_ok": {
+    "v": 1,
+    "type": "hello_ok",
+    "accountId": "acc_example",
+    "backend": "hermes"
+  },
+  "turn": {
+    "v": 1,
+    "type": "turn",
+    "turnId": "turn_abc",
+    "transcript": "What time is it?",
+    "language": "en",
+    "persona": { "displayName": "Mittens", "speakingLanguage": "en" },
+    "profile": {
+      "name": "Alex",
+      "homeCity": "Warsaw",
+      "likes": "",
+      "dislikes": "",
+      "onboardingStatus": "done"
+    }
+  },
+  "speak_reply": {
+    "v": 1,
+    "type": "speak",
+    "turnId": "turn_abc",
+    "text": "It's about three."
+  },
+  "speak_proactive": {
+    "v": 1,
+    "type": "speak",
+    "text": "Doorbell."
+  },
+  "ping": { "v": 1, "type": "ping" },
+  "pong": { "v": 1, "type": "pong" }
+}

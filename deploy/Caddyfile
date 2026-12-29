@@ -1,0 +1,14 @@
+{$CADDY_SITE} {
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy same-origin
+    X-Frame-Options DENY
+  }
+  @core path /ws* /api/* /healthz /readyz
+  handle @core {
+    reverse_proxy core:8081
+  }
+  handle {
+    reverse_proxy web:3000
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "stick-s3": {
+    "displayName": "M5StickS3",
+    "pioEnv": "m5stick-s3-release",
+    "devPioEnv": "m5stick-s3",
+    "kind": "stick",
+    "chipFamily": "ESP32-S3",
+    "default": true
+  },
+  "amoled-216": {
+    "displayName": "Waveshare AMOLED 2.16",
+    "pioEnv": "amoled-216-release",
+    "devPioEnv": "amoled-216",
+    "kind": "stick",
+    "chipFamily": "ESP32-S3"
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE buddies ADD COLUMN IF NOT EXISTS brain_mode text NOT NULL DEFAULT 'buddy';

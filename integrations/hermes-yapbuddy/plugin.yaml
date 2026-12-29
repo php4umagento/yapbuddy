@@ -1,0 +1,23 @@
+name: yapbuddy
+label: YapBuddy
+kind: platform
+version: 1.0.0
+description: Outbound YapBuddy Stick channel — dials Core (Telegram-style); no LAN ingress required.
+author: YapBuddy
+requires_env:
+  - name: YAPBUDDY_CORE_URL
+    description: "Public YapBuddy Core base URL (https://…)"
+    prompt: "YapBuddy Core URL"
+    password: false
+  - name: YAPBUDDY_ACCOUNT_ID
+    description: "Your YapBuddy account id from Account → Brain"
+    prompt: "Account ID"
+    password: false
+  - name: YAPBUDDY_PAIR_TOKEN
+    description: "Pair token from Account → Brain (rotate anytime)"
+    prompt: "Pair token"
+    password: true
+optional_env:
+  - name: YAPBUDDY_PLUGIN_WS_URL
+    description: "Override WebSocket URL (default: Core URL with ws + /ws/agents/plugin)"
+    password: false

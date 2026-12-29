@@ -1,0 +1,3 @@
+services:
+  caddy:
+    ports: ["443:443"]

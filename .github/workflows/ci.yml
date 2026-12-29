@@ -1,0 +1,44 @@
+name: Self-host
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: yapbuddy
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U yapbuddy" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && pnpm typecheck && pnpm lint
+      - run: pnpm test
+        env:
+          DATABASE_URL: postgres://yapbuddy:ci-only@localhost:5432/yapbuddy
+      - name: Check private LAN settings on a fresh runner
+        run: |
+          test ! -e deploy/.env
+          export SETUP_CONFIG_ONLY=1
+          ./setup.sh lan buddy.example.org
+          grep -Fxq 'EDGE_BIND=127.0.0.1:8080' deploy/.env
+          grep -Fxq 'CORE_URL=wss://buddy.example.org/ws' deploy/.env
+          docker compose -f deploy/compose.yml config -q
+          rm deploy/.env
+          ./setup.sh domain buddy.example.org
+          if ./setup.sh lan buddy.example.org; then exit 1; fi
+          rm deploy/.env
+      - run: ./setup.sh local && ./yapbuddy doctor
+      - run: YB_DISPOSABLE=1 node scripts/smoke-owner.mjs
+      - run: ./yapbuddy seal && ./yapbuddy backup
+      - run: docker compose -f deploy/compose.yml down --volumes
+        if: always()

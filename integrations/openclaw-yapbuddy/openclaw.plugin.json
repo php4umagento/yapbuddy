@@ -1,0 +1,33 @@
+{
+  "id": "yapbuddy",
+  "channels": ["yapbuddy"],
+  "name": "YapBuddy",
+  "description": "YapBuddy Stick channel — outbound WebSocket to Core",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "channelConfigs": {
+    "yapbuddy": {
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "coreUrl": { "type": "string" },
+          "pluginWsUrl": { "type": "string" },
+          "accountId": { "type": "string" },
+          "pairToken": { "type": "string" }
+        },
+        "required": ["coreUrl", "accountId", "pairToken"]
+      },
+      "uiHints": {
+        "coreUrl": { "label": "YapBuddy Core URL" },
+        "pluginWsUrl": { "label": "Plugin WebSocket URL (optional)" },
+        "accountId": { "label": "Account ID" },
+        "pairToken": { "label": "Pair token", "sensitive": true }
+      }
+    }
+  }
+}

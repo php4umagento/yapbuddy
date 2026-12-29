@@ -1,0 +1,15 @@
+{
+  "name": "YapBuddy Stick",
+  "version": "0.3.130",
+  "deviceModel": "amoled-216",
+  "new_install_prompt_erase": true,
+  "builds": [{
+    "chipFamily": "ESP32-S3",
+    "parts": [
+      { "path": "bootloader.bin?v=0.3.130", "offset": 0 },
+      { "path": "partitions.bin?v=0.3.130", "offset": 32768 },
+      { "path": "firmware.bin?v=0.3.130", "offset": 65536 },
+      { "path": "firmware.bin?v=0.3.130", "offset": 3407872 }
+    ]
+  }]
+}

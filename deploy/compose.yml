@@ -1,0 +1,81 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["${EDGE_BIND:?Run setup.sh}:80"]
+    environment:
+      CADDY_SITE: ${CADDY_SITE:?Run setup.sh}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      core: {condition: service_healthy}
+      web: {condition: service_healthy}
+  web:
+    image: ${IMAGE_PREFIX:-yapbuddy-local}/web:${VERSION:-local}
+    build:
+      context: ..
+      dockerfile: deploy/docker/web.Dockerfile
+      args: {CORE_HTTP_URL: 'http://core:8081'}
+    restart: unless-stopped
+    environment: {HOSTNAME: 0.0.0.0, NEXT_TELEMETRY_DISABLED: "1"}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      retries: 20
+  core:
+    image: ${IMAGE_PREFIX:-yapbuddy-local}/core:${VERSION:-local}
+    build:
+      context: ..
+      dockerfile: deploy/docker/core.Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DEPLOY_MODE: selfhosted
+      ALLOW_DEV_LOGIN: "0"
+      DATABASE_URL: postgres://yapbuddy:${POSTGRES_PASSWORD:?Run setup.sh}@postgres:5432/yapbuddy
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Run setup.sh}@redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: yapbuddy
+      S3_PUBLIC_URL: ${APP_URL}/files
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Run setup.sh}
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/internal/storage-health"]
+      interval: 5s
+      retries: 24
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: yapbuddy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run setup.sh}
+      POSTGRES_DB: yapbuddy
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yapbuddy"]
+      interval: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Run setup.sh}"]
+  minio:
+    image: pgsty/silo:latest
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: yapbuddy
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?Run setup.sh}
+    volumes: ["miniodata:/data"]
+  archive:
+    image: alpine:3.22
+    profiles: [maintenance]
+    volumes: ["miniodata:/data"]
+volumes:
+  pgdata:
+  miniodata:
+  caddy_data:

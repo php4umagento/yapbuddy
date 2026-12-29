@@ -1,0 +1,15 @@
+alias: YapBuddy voice notification
+triggers:
+  - trigger: webhook
+    webhook_id: !secret yapbuddy_webhook_id
+    local_only: true
+    allowed_methods: [POST]
+conditions:
+  - condition: template
+    value_template: "{{ trigger.json.type == 'yapbuddy.speech' and trigger.json.transcript | lower | trim in ['hello home', 'hello home.'] }}"
+actions:
+  - action: persistent_notification.create
+    data:
+      title: YapBuddy
+      message: Your voice companion sent a greeting.
+mode: single

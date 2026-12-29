@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+umask 077
+config=deploy/.env
+compose() {
+  local files=(-f deploy/compose.yml)
+  if grep -q '^EDGE_BIND=0.0.0.0:80$' "$config"; then files+=(-f deploy/compose.https.yml); fi
+  docker compose "${files[@]}" "$@"
+}
+database() { compose exec -T postgres psql -v ON_ERROR_STOP=1 -U yapbuddy -d yapbuddy "$@"; }
+start() {
+  if grep -q '^IMAGE_PREFIX=.' "$config"; then
+    compose up --pull always --no-build --wait --wait-timeout 180
+  else
+    compose up --build --wait --wait-timeout 180
+  fi
+}
+backup() {
+  mkdir -p backups
+  local dir
+  dir=$(mktemp -d backups/.pending.XXXXXXXX)
+  cp "$config" "$dir/config"
+  compose exec -T postgres pg_dump -Fc -U yapbuddy yapbuddy > "$dir/database.dump"
+  compose stop minio
+  trap 'compose start minio' EXIT
+  compose run --rm --no-deps -T archive tar cf - -C /data . > "$dir/objects.tar"
+  compose start minio
+  trap - EXIT
+  local out="backups/$(date -u +%Y%m%dT%H%M%SZ)-${dir##*.}.tar.gz"
+  tar czf "$out.partial" -C "$dir" config database.dump objects.tar
+  tar tzf "$out.partial" >/dev/null
+  mv "$out.partial" "$out"
+  rm -rf "$dir"
+  echo "Private backup (contains credentials) $out"
+}
+case "${1:-help}" in
+  start) start ;;
+  stop) compose stop ;;
+  doctor)
+    compose config -q
+    compose ps
+    database -Atc "SELECT count(*) || ' owner account(s)' FROM accounts"
+    compose exec -T core wget -qO- http://127.0.0.1:8081/internal/storage-health
+    echo
+    curl --retry 5 --retry-connrefused -fsS "$(sed -n 's/^APP_URL=//p' "$config")/healthz"
+    echo ;;
+  seal)
+    [[ "$(database -Atc "SELECT count(*) FROM accounts WHERE role='admin'")" == 1 ]] || { echo "Create your owner first"; exit 1; }
+    sed '/^OWNER_BOOTSTRAP_TOKEN=/d' "$config" > "$config.new"
+    mv "$config.new" "$config"
+    compose up -d --wait core ;;
+  reset-password)
+    read -rsp 'New owner password (8–128 characters) ' pass
+    echo
+    read -rsp 'Repeat password ' confirm
+    echo
+    [[ "$pass" == "$confirm" ]] || { echo "Passwords differ"; exit 1; }
+    printf '%s' "$pass" | compose exec -T core node --input-type=module -e '
+      import postgres from "postgres";
+      import { hashPassword } from "better-auth/crypto";
+      import { readFileSync } from "node:fs";
+      const password = readFileSync(0, "utf8");
+      if (password.length < 8 || password.length > 128) throw Error("Invalid length");
+      const hash = await hashPassword(password);
+      const sql = postgres(process.env.DATABASE_URL);
+      try {
+        await sql.begin(async tx => {
+          const owners = await tx`SELECT u.id FROM auth_user u JOIN accounts a ON a.email=u.email WHERE a.role=\x27admin\x27`;
+          if (owners.length !== 1) throw Error("Exactly one owner required");
+          const id = owners[0].id;
+          const result = await tx`UPDATE auth_account SET password=${hash} WHERE user_id=${id} AND provider_id=\x27credential\x27`;
+          if (result.count !== 1) throw Error("Missing owner credential");
+          await tx`DELETE FROM auth_session WHERE user_id=${id}`;
+          await tx`DELETE FROM auth_verification`;
+        });
+      } finally { await sql.end(); }'
+    compose restart core
+    compose up -d --wait core ;;
+  backup) backup ;;
+  restore)
+    [[ ! -e "$config" && -f "${2:-}" ]] || { echo "Use a fresh checkout and a trusted backup file"; exit 1; }
+    dir=$(mktemp -d)
+    trap 'rm -rf "$dir"' EXIT
+    for file in config database.dump objects.tar; do tar xOzf "$2" "$file" > "$dir/$file"; done
+    project=$(openssl rand -hex 6)
+    sed "s/^COMPOSE_PROJECT_NAME=.*/COMPOSE_PROJECT_NAME=yb-$project/" "$dir/config" > "$config"
+    grep -q '^COMPOSE_PROJECT_NAME=yb-' "$config" || exit 1
+    compose up -d --wait postgres
+    compose exec -T postgres pg_restore --single-transaction --no-owner -U yapbuddy -d yapbuddy < "$dir/database.dump"
+    compose run --rm --no-deps -T archive tar xf - -C /data < "$dir/objects.tar"
+    start ;;
+  update)
+    backup
+    if ! grep -q '^IMAGE_PREFIX=.' "$config"; then git pull --ff-only; fi
+    ./yapbuddy start
+    ./yapbuddy doctor ;;
+  *) echo 'Usage: ./yapbuddy start|stop|doctor|seal|reset-password|backup|restore FILE|update'; exit 2 ;;
+esac
