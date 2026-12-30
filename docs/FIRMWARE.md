@@ -14,7 +14,7 @@ Follow **[DAY1_STICK.md](DAY1_STICK.md)** / **[PROVISIONING.md](PROVISIONING.md)
 2. Stick shows 6-digit code → claim on `/devices` → press button to pair
 3. Hold button to talk (Opus 60 ms uplink by default; `-DUPLINK_PCM=1` for raw PCM16 desk debug; WAV/PCM reply down)
 
-Optional CLI: `secrets.local.ini` + `scripts/flash-stick.sh`.
+Release images from the terminal: `./yapbuddy flash` (macOS and Linux, Python 3.10+). Developer build: `secrets.local.ini` + `scripts/flash-stick.sh`.
 
 ## Debug (Stick + Core)
 

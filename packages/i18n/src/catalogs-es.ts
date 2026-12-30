@@ -374,6 +374,7 @@ export const es = {
   "selfHost.tryTalk": "Prueba el chat en tu navegador",
   "selfHost.pairStick": "Vincula tu Stick",
   "selfHost.recoverInstallation": "Si el servidor falla, comprueba su estado desde la carpeta de instalación con",
+  "selfHost.flashFromTerminal": "O graba el firmware desde una terminal en el ordenador donde está conectado (macOS o Linux, Python 3.10+):",
   "selfHost.cannotReachServer": "No se puede conectar con el servidor. En la carpeta de instalación, ejecuta",
   "selfHost.devWithLocalPorts": "En dev, con puertos locales:",
   "selfHost.accountAndStick": "Dueño y Stick",

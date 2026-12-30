@@ -16,12 +16,15 @@ Usage: ./yapbuddy [wizard|COMMAND]
   stop                Stop the project and keep its data
   restart             Stop and start the saved project
   status              Show the project's services and URL
-  logs [SERVICE]      Show recent service logs
+  logs [-f] [SERVICE] Show recent service logs, -f to follow
   seal                Remove the bootstrap token after owner creation
   reset-password      Set a new owner password and revoke sessions
   backup              Save private configuration, database and file storage
   restore FILE        Restore a trusted backup into a fresh directory
   update              Back up and update the current installation
+  flash [BOARD]       Write the firmware to a device on USB (flash --help)
+  version             Show the installed version
+  uninstall           Delete the containers and all data of this installation
   --help              Show these commands
 
 Exit status: 0 success, 1 failed or cancelled operation, 2 usage or missing input.
@@ -117,11 +120,15 @@ deployment_summary() {
 }
 
 start() {
-  local options=(up -d --wait --wait-timeout 180) listeners=$edge_bind details
+  local options=(up -d --wait --wait-timeout 180) listeners=$edge_bind details log failed=0
   if [[ "$current_mode" == domain ]]; then listeners="$listeners and TCP 443"; fi
   if [[ -n "$image_prefix" ]]; then options+=(--no-build); else options+=(--build); fi
   printf 'Starting %s. The first image build or download may take a few minutes.\n' "$project"
-  if ! details=$(compose "${options[@]}" 2>&1); then
+  log=$(mktemp)
+  compose "${options[@]}" 2>&1 | tee "$log" || failed=1
+  details=$(cat "$log")
+  rm -f "$log"
+  if [[ "$failed" == 1 ]]; then
     case "$details" in
       *'address already in use'*|*'port is already allocated'*) printf 'A required listener is already in use.\n' >&2 ;;
       *'no space left on device'*) printf 'Docker ran out of storage space.\n' >&2 ;;
@@ -135,14 +142,26 @@ start() {
   fi
 }
 
+# Prints listening addresses in lsof -Fn form.
+listeners_on() {
+  if command -v lsof >/dev/null; then
+    lsof -nP -iTCP:"$1" -sTCP:LISTEN -Fn 2>/dev/null
+  else
+    ss -H -ltn "sport = :$1" | awk '{ print "n" $4 }'
+  fi
+}
+
 check_listeners() {
   local port host=${edge_bind%:*} ports=("${edge_bind##*:}") target bound
-  command -v lsof >/dev/null || return 0
+  if ! command -v lsof >/dev/null && ! command -v ss >/dev/null; then
+    printf 'Skipping the port check: neither lsof nor ss is installed.\n' >&2
+    return 0
+  fi
   if [[ "$current_mode" == domain ]]; then ports+=(443); fi
   for port in "${ports[@]}"; do
-    if ! lsof -nP -iTCP:"$port" -sTCP:LISTEN -Fn 2>/dev/null |
+    if ! listeners_on "$port" |
       awk -v host="$host" -v port="$port" '
-        /^n/ && (host == "0.0.0.0" || $0 == "n*:" port || $0 == "n" host ":" port) { found=1 }
+        /^n/ && (host == "0.0.0.0" || $0 == "n*:" port || $0 == "n[::]:" port || $0 == "n" host ":" port) { found=1 }
         END { exit !found }
       '; then
       continue
@@ -172,6 +191,7 @@ owner_count() {
 
 doctor() {
   local running service owners
+  installer_disk_warning
   status
   running=$(compose ps --status running --services 2>/dev/null) || return 1
   if [[ -z "$running" ]]; then
@@ -191,6 +211,10 @@ doctor() {
   fi
   if ! route_healthy; then
     printf 'Unhealthy: the app URL did not pass the health check. Check the listener, DNS and trusted HTTPS settings.\n' >&2
+    return 1
+  fi
+  if ! installer_websocket_ok "$app_url/ws"; then
+    printf 'Unhealthy: %s/ws did not upgrade to a WebSocket. Devices cannot connect until your proxy forwards upgrades.\n' "$app_url" >&2
     return 1
   fi
   owners=$(owner_count) || { printf 'Could not check the owner account. Run ./yapbuddy logs postgres.\n' >&2; return 1; }
@@ -378,14 +402,23 @@ wizard() {
     return
   fi
   read_config
-  choice=$(installer_choose "YapBuddy at $app_url" 'Start or resume' 'Doctor' 'Status' 'Restart' 'Stop' 'Recent logs') || return 1
+  local items=('Start or resume' 'Doctor' 'Status' 'Recent logs' 'Restart' 'Stop' 'Flash a device' 'Back up' 'Update' 'Reset owner password')
+  [[ -z "$bootstrap_token" ]] || items+=('Seal setup')
+  items+=('Uninstall')
+  choice=$(installer_choose "YapBuddy at $app_url" "${items[@]}") || return 1
   case "$choice" in
     'Start or resume') setup_selfhost wizard ;;
     'Doctor') selfhost_main doctor ;;
     'Status') selfhost_main status ;;
+    'Recent logs') selfhost_main logs ;;
     'Restart') selfhost_main restart ;;
     'Stop') selfhost_main stop ;;
-    'Recent logs') selfhost_main logs ;;
+    'Flash a device') selfhost_main flash ;;
+    'Back up') selfhost_main backup ;;
+    'Update') selfhost_main update ;;
+    'Reset owner password') selfhost_main reset-password ;;
+    'Seal setup') selfhost_main seal ;;
+    'Uninstall') selfhost_main uninstall ;;
     *) return 1 ;;
   esac
 }
@@ -483,11 +516,26 @@ update() {
   doctor
 }
 
+uninstall() {
+  local answer kept
+  printf 'This permanently deletes the containers and ALL data of project %s: accounts, memories and files.\n' "$project"
+  printf 'Run ./yapbuddy backup first if you may want them back.\n'
+  read -r -p "Type $project to delete it: " answer || return 1
+  [[ "$answer" == "$project" ]] || fail 'Cancelled. Nothing was deleted.'
+  compose down --volumes || fail 'Uninstall did not complete. Run ./yapbuddy status.'
+  mkdir -p backups
+  kept="backups/config-$(date -u +%Y%m%dT%H%M%SZ).env"
+  mv "$config" "$kept"
+  printf 'Deleted. The old configuration (contains credentials) is at %s. Docker images and backups remain.\n' "$kept"
+}
+
 selfhost_main() {
   local command=${1:-wizard}
   (($# == 0)) || shift
   case "$command" in
     help|--help|-h) usage; return ;;
+    version) installer_version "$PWD"; return ;;
+    flash) flash_main "$PWD" "$@"; return ;;
     wizard)
       [[ $# == 0 ]] || bad_usage 'The wizard takes no arguments.'
       wizard
@@ -505,10 +553,15 @@ selfhost_main() {
       restore "$1"
       return ;;
     logs)
+      local follow=()
+      if [[ "${1:-}" == -f ]]; then follow=(-f); shift; fi
       [[ $# -le 1 ]] || bad_usage 'Provide at most one service.'
       if [[ $# == 1 ]]; then
         case "$1" in caddy|web|core|postgres|redis|minio) ;; *) bad_usage 'Unknown service.' ;; esac
       fi ;;
+    uninstall)
+      [[ $# == 0 ]] || bad_usage 'uninstall takes no arguments.'
+      [[ -t 0 && -t 1 ]] || bad_usage 'Uninstall deletes data, so it only runs in a terminal.' ;;
     start|stop|restart|status|doctor|seal|reset-password|backup|update)
       [[ $# == 0 ]] || bad_usage "$command takes no arguments." ;;
     *) bad_usage "Unknown command: $command" ;;
@@ -533,7 +586,8 @@ selfhost_main() {
       printf 'Open %s/account\n' "$app_url" ;;
     status) status ;;
     doctor) doctor ;;
-    logs) compose logs --tail 100 "$@" ;;
+    logs) compose logs --tail 100 ${follow[@]+"${follow[@]}"} "$@" ;;
+    uninstall) uninstall ;;
     seal) seal; doctor ;;
     reset-password) reset_password ;;
     backup) backup ;;

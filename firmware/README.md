@@ -29,7 +29,15 @@ DEVICE_MODEL=amoled-216 ../scripts/prepare-web-flash.sh --no-bump   # one board
 
 See [docs/PROVISIONING.md](../docs/PROVISIONING.md).
 
-## Flash (CLI — optional)
+## Flash (CLI — release images)
+
+```bash
+../yapbuddy flash            # asks which board; flash --help for options
+```
+
+Keeps saved Wi-Fi and pairing unless you choose to erase. Set your server from the device's setup hotspot; self-host images have no default, images built from the hosted source use `yapbuddy.com`.
+
+## Flash (CLI — developer build)
 
 ```bash
 cp secrets.local.ini.example secrets.local.ini

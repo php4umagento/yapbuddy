@@ -29,6 +29,8 @@ export PATH="$fixture/bin:$PATH" SETUP_CONFIG_ONLY=1
 export YB_TEST_DOCKER_UNEXPECTED="$fixture/unexpected-docker"
 unset DOCKER_HOST DOCKER_CONTEXT
 bash ./yapbuddy --help >/dev/null
+bash ./yapbuddy version >/dev/null
+bash ./yapbuddy flash --help >/dev/null
 
 bash ./yapbuddy setup domain buddy.example.org
 grep -Fxq 'EDGE_BIND=0.0.0.0:80' deploy/.env
@@ -70,5 +72,10 @@ grep -Fxq 'APP_URL=http://localhost:8080' deploy/.env
 grep -Fxq 'EDGE_BIND=127.0.0.1:8080' deploy/.env
 cp deploy/.env original
 bash ./yapbuddy setup local
+cmp original deploy/.env
+if bash ./yapbuddy uninstall </dev/null; then
+  echo 'Uninstall ran without a terminal' >&2
+  exit 1
+fi
 cmp original deploy/.env
 test ! -e "$YB_TEST_DOCKER_UNEXPECTED"

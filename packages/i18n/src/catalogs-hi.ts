@@ -374,6 +374,7 @@ export const hi = {
   "selfHost.tryTalk": "ब्राउज़र में Talk आज़माइए",
   "selfHost.pairStick": "अपना Stick पेयर कीजिए",
   "selfHost.recoverInstallation": "अगर सर्वर में समस्या आ रही है, तो इंस्टॉलेशन फ़ोल्डर में जाँच के लिए चलाइए",
+  "selfHost.flashFromTerminal": "या जिस कंप्यूटर में डिवाइस लगा है, उसके टर्मिनल से फ़्लैश करें (macOS या Linux, Python 3.10+):",
   "selfHost.cannotReachServer": "सर्वर से कनेक्ट नहीं हो सका। इंस्टॉलेशन फ़ोल्डर में चलाइए",
   "selfHost.devWithLocalPorts": "लोकल पोर्ट के साथ dev:",
   "selfHost.accountAndStick": "Owner और Stick",

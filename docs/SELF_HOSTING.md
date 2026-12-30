@@ -60,7 +60,10 @@ The owner can pause new conversations or set daily and monthly turn limits. Zero
 | `./yapbuddy start` | Start or apply configuration changes |
 | `./yapbuddy restart` | Stop and start the configured services |
 | `./yapbuddy status` | Show the configured project's containers |
-| `./yapbuddy logs` | Inspect recent service logs |
+| `./yapbuddy logs [-f]` | Inspect recent service logs, `-f` to follow |
+| `./yapbuddy flash` | Write the bundled firmware to a device on USB. See [the device guide](DAY1_STICK.md#flash-and-pair) |
+| `./yapbuddy version` | Show the installed version |
+| `./yapbuddy uninstall` | Delete the containers and **all data** after you type the project name. Back up first |
 
 Backups contain credentials and private content. Archives are compressed, **unencrypted** and owner-readable. Keep them on encrypted storage, copy them off the host, restrict access and set a retention policy. Only restore trusted archives. Backups briefly stop object storage. Avoid changing firmware during the backup. Redis queues and Caddy certificates are recreated.
 

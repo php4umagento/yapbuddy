@@ -23,6 +23,7 @@ firmware/include/fw_identity.h
 apps/web/public/files/firmware/
 apps/web/public/integrations/*-source.tar.gz
 deploy/firmware-dist/
+.venv-flash/
 .venv-pio
 .venv-faces
 playwright-report

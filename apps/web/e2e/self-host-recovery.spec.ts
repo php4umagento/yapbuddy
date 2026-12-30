@@ -7,7 +7,7 @@ test("self-host recovery links stay on this server", async ({ page }) => {
   for (const path of ["/account", "/server", "/talk", "/setup/flash", "/devices"]) {
     await expect(page.locator(`article a[href="${path}"]`)).toBeVisible();
   }
-  for (const command of ["./yapbuddy wizard", "./yapbuddy seal", "./yapbuddy doctor"]) {
+  for (const command of ["./yapbuddy wizard", "./yapbuddy seal", "./yapbuddy flash", "./yapbuddy doctor"]) {
     await expect(page.getByText(command, { exact: true })).toBeVisible();
   }
 });

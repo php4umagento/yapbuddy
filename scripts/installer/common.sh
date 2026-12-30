@@ -84,3 +84,28 @@ installer_confirm() {
   IFS= read -r -p "$prompt [y/N] " answer || return 1
   [[ "$answer" == y || "$answer" == Y || "$answer" == yes || "$answer" == YES ]]
 }
+
+# Devices talk over a WebSocket, which a proxy can break while /healthz still works.
+installer_websocket_ok() {
+  local url=$1 code
+  shift
+  # An upgraded connection stays open, so curl ends by timeout. Only the status matters.
+  code=$(curl --silent --output /dev/null --write-out '%{http_code}' --http1.1 --max-time 3 "$@" \
+    -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' \
+    -H 'Sec-WebSocket-Key: eWFwYnVkZHktZG9jdG9yMQ==' "$url" 2>/dev/null) || true
+  [[ "$code" == 101 ]]
+}
+
+installer_disk_warning() {
+  if df -Pk . 2>/dev/null | awk 'NR == 2 && $4 < 5 * 1024 * 1024 { low = 1 } END { exit !low }'; then
+    echo 'Warning: less than 5 GB free on this disk. Builds, updates and backups may fail.' >&2
+  fi
+}
+
+installer_version() {
+  local root=$1 release revision
+  release=$(awk -F'"' '$2 == "version" { print $4; exit }' "$root/package.json" 2>/dev/null) || release=''
+  revision=$(git -C "$root" rev-parse --short HEAD 2>/dev/null) || revision='not a Git checkout'
+  printf 'YapBuddy %s (%s)\nFirmware %s\n' "${release:-development}" "$revision" \
+    "$(tr -d '[:space:]' < "$root/firmware/VERSION" 2>/dev/null || echo unknown)"
+}

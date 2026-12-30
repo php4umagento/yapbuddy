@@ -22,6 +22,9 @@ For a Stick, use a DNS name reachable over Wi-Fi with HTTPS on 443 or 8443. Publ
 1. Plug in a Stick S3 or AMOLED 216 using a USB data cable. Use desktop Chrome or Edge.
 2. Open /setup/flash and choose the matching hardware. Install the bundled image. Erasing also clears old credentials.
 3. Connect Wi-Fi and send the prefilled server address over USB. Advanced settings let you override the address. Check that it belongs to your instance.
+
+Instead of steps 1 to 3 you can run `./yapbuddy flash` on the computer the device is plugged into. It needs Python 3.10 or newer, installs `esptool` into `.venv-flash` on first use and works on macOS and Linux. It keeps saved Wi-Fi and pairing unless you choose to erase. A device without saved Wi-Fi then opens a `YapBuddy-XXXX` hotspot: join it from a phone, pick your Wi-Fi and fill in the Server fields.
+
 4. Enter the six-digit code shown by the Stick in Devices → Add Stick. Confirm with the front button on M5StickS3 or KEY3 on Waveshare.
 5. Hold the same button to talk and release to send. Repeat for another device. They share your owner profile and memories.
 

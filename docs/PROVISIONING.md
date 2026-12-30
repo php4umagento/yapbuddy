@@ -1,5 +1,9 @@
 # Provisioning
 
+## From the terminal
+
+`./yapbuddy flash [stick-s3|amoled-216]` writes the bundled images over USB (macOS and Linux, Python 3.10+). It keeps saved Wi-Fi and pairing unless you pass `--erase`. A device without saved Wi-Fi then opens its setup hotspot; fill in the Server fields there with your own host. See [the device guide](DAY1_STICK.md#flash-and-pair).
+
 ## Flasher page (`/setup/flash`) — primary
 
 Owners can use the bundled release images by following [the device guide](DAY1_STICK.md#flash-and-pair). Continue below for firmware development.

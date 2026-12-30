@@ -6,4 +6,5 @@ umask 077
 source scripts/installer/common.sh
 source scripts/installer/selfhost/config.sh
 source scripts/installer/selfhost/cli.sh
+source scripts/installer/flash.sh
 selfhost_main "$@"

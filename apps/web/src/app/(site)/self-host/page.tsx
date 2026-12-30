@@ -14,7 +14,7 @@ export default function Setup() {
         <li><Link href="/account">{t("selfHost.createOwner")}</Link> {t("selfHost.sealOwner")} <code>./yapbuddy seal</code></li>
         <li><Link href="/server">{t("selfHost.configureVoice")}</Link></li>
         <li><Link href="/talk">{t("selfHost.tryTalk")}</Link></li>
-        <li>{t("selfHost.hardwareHttps")} <Link href="/setup/flash">{t("selfHost.flashStick")}</Link> · <Link href="/devices">{t("selfHost.pairStick")}</Link></li>
+        <li>{t("selfHost.hardwareHttps")} <Link href="/setup/flash">{t("selfHost.flashStick")}</Link> · <Link href="/devices">{t("selfHost.pairStick")}</Link><br />{t("selfHost.flashFromTerminal")} <code>./yapbuddy flash</code></li>
       </ol>
       <p>{t("selfHost.recoverInstallation")} <code>./yapbuddy doctor</code></p>
     </article>

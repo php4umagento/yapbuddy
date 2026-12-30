@@ -9,3 +9,4 @@
 backups
 secrets
 firmware
+.venv-flash

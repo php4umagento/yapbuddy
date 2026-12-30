@@ -39,5 +39,6 @@ jobs:
           bash -n yapbuddy
           for file in scripts/installer/*.sh scripts/installer/selfhost/*.sh; do bash -n "$file"; done
           /bin/bash scripts/installer/test-common.sh
+          /bin/bash scripts/installer/test-flash.sh
           python3 scripts/installer/check-docs.py .
           /bin/bash scripts/installer/test-selfhost.sh

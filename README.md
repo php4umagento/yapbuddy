@@ -45,7 +45,7 @@ The first build downloads dependencies and can take several minutes. Local mode 
 6. Sign in again if prompted. In [Server](http://localhost:8080/server), add an OpenAI API key, save it and choose **Test providers**. The three test requests can incur charges. Set a daily turn limit. You can also [connect local AI services](docs/SELF_HOSTING.md#providers).
 7. Choose a buddy, open **Talk** and allow microphone access. Say hello and listen for the reply.
 
-Use `./yapbuddy stop` to pause the server and `./yapbuddy start` to resume. If setup fails, run `./yapbuddy doctor` and see [troubleshooting](docs/SELF_HOSTING.md#troubleshooting).
+Use `./yapbuddy stop` to pause the server and `./yapbuddy start` to resume. `./yapbuddy flash` writes the firmware to a device plugged into this computer, `./yapbuddy logs -f` follows the logs and `./yapbuddy uninstall` deletes the installation and its data. If setup fails, run `./yapbuddy doctor` and see [troubleshooting](docs/SELF_HOSTING.md#troubleshooting).
 
 ## Which device should I buy?
 

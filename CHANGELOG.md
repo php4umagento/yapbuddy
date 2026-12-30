@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `./yapbuddy flash` writes the bundled firmware to a device over USB (macOS and Linux).
+- `logs -f`, `version` and `uninstall` commands, and more actions in the wizard menu.
+
+### Changed
+- Startup shows Docker's progress. `doctor` also checks the `/ws` upgrade and free disk space.
+
 ## 0.1.0 - 2026-12-29
 
 ### Added
