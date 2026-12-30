@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { AbuseGuard } from "./abuse.js";
+import { PassThrough } from "node:stream";
+import { abuseKey, AbuseGuard, refuseUpgrade } from "./abuse.js";
+import { rateOk } from "./rateLimit.js";
 
 describe("shared abuse history", () => {
   it.each([
@@ -40,5 +42,44 @@ describe("shared abuse history", () => {
     } finally {
       log.mockRestore();
     }
+  });
+});
+
+describe("cross-site requests", () => {
+  it("earn a ban that does not reach the visitor's own requests", () => {
+    const guard = new AbuseGuard();
+    const own = "203.0.113.20";
+    const cross = abuseKey(own, "cross-site");
+    for (let i = 0; i < 30; i++) guard.record(cross, "unknown_route", "http", 0);
+    expect(guard.retryAfter(cross, 0)).toBe(1800);
+    expect(guard.retryAfter(own, 0)).toBe(0);
+    for (let i = 0; i < 30; i++) guard.record(own, "unknown_route", "http", 0);
+    const other = "203.0.113.21";
+    for (let i = 0; i < 30; i++) guard.record(other, "unknown_route", "http", 0);
+    expect(guard.retryAfter(abuseKey(other, "cross-site"), 0)).toBe(1800);
+    expect(abuseKey(own, "same-origin")).toBe(own);
+    expect(abuseKey(own, undefined)).toBe(own);
+    expect(abuseKey("unknown", "cross-site")).toBe("unknown");
+  });
+});
+
+describe("refused upgrades", () => {
+  it("close the socket and survive a later reset", () => {
+    const written: string[] = [];
+    const socket = new PassThrough();
+    socket.write = ((chunk: string) => (written.push(chunk), true)) as typeof socket.write;
+    refuseUpgrade(socket, "429 Too Many Requests", "Retry-After: 5\r\n");
+    expect(written.join("")).toBe("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 5\r\nConnection: close\r\n\r\n");
+    expect(socket.destroyed).toBe(true);
+    expect(() => socket.emit("error", new Error("ECONNRESET"))).not.toThrow();
+  });
+});
+
+describe("cross-site quota", () => {
+  it("is a quarter of the normal one", () => {
+    const allowed = (key: string) => Array.from({ length: 20 }, () => rateOk("cross_test", key, 8, 60_000, 0))
+      .filter(Boolean).length;
+    expect(allowed("203.0.113.30")).toBe(8);
+    expect(allowed(abuseKey("203.0.113.30", "cross-site"))).toBe(2);
   });
 });

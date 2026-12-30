@@ -1,4 +1,4 @@
-import { abuse } from "../util/abuse.js";
+import { abuse, abuseKey } from "../util/abuse.js";
 import { clientIp } from "../util/clientIp.js";
 import { floodKey } from "../util/rateLimit.js";
 import { type WebSocket, type WebSocketServer } from "ws";
@@ -68,7 +68,10 @@ export function attachPluginGateway(opts: {
   });
 
   opts.wss.on("connection", (ws, req) => {
-    const ip = floodKey(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]));
+    const ip = abuseKey(
+      floodKey(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"])),
+      req.headers["sec-fetch-site"],
+    );
     ws.on("error", () => ws.terminate());
     let checking = false;
     const timer = setTimeout(() => {

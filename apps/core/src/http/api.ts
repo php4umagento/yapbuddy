@@ -1,5 +1,5 @@
 import { guardApi } from "./abuse.js";
-import { abuse } from "../util/abuse.js";
+import { abuse, abuseKey } from "../util/abuse.js";
 import { configureDevice, deviceSettingsSchema, ownerProfiles, ownerSettings, profileSettings } from "../services/devicePrivacy.js";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -124,6 +124,10 @@ function requestFloodIp(c: Context): string {
   return floodKey(requestIp(c));
 }
 
+function requestAbuseKey(c: Context): string {
+  return abuseKey(requestFloodIp(c), c.req.header("sec-fetch-site"));
+}
+
 const outageBody = z.object({
   id: z.string().regex(/^[a-zA-Z0-9_-]{3,100}$/),
   start: z.string(),
@@ -168,7 +172,7 @@ export function createApi(deps: {
     }),
   );
 
-  app.use("/api/*", guardApi(requestFloodIp));
+  app.use("/api/*", guardApi(requestAbuseKey));
 
   // Every /api body is small JSON; refuse anything larger before it is read.
   app.use("/api/*", bodyLimit({ maxSize: 2 * 1024 * 1024, onError: (c) => c.json({ error: "payload_too_large" }, 413) }));
@@ -179,7 +183,7 @@ export function createApi(deps: {
     if (path === "/api/ota/bin" || path === "/api/billing/stripe-webhook") {
       return next();
     }
-    const ip = requestFloodIp(c);
+    const ip = requestAbuseKey(c);
     const { name, max, windowMs } = FLOOD.httpApi;
     if (!rateOk(name, ip, max, windowMs)) {
       abuse.record(ip, "rate_limited", "http");
@@ -2682,7 +2686,7 @@ export function createApi(deps: {
 
   // Only unmatched routes count as scanning. Resource lookups can legitimately return 404.
   app.notFound((c) => {
-    if (c.req.path.startsWith("/api/")) abuse.record(requestFloodIp(c), "unknown_route", "http");
+    if (c.req.path.startsWith("/api/")) abuse.record(requestAbuseKey(c), "unknown_route", "http");
     return c.text("404 Not Found", 404);
   });
 

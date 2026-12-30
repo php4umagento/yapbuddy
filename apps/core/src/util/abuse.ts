@@ -1,3 +1,20 @@
+import type { Duplex } from "node:stream";
+
+// Any web page can make its visitor's browser send junk here. Count that apart, so the ban it
+// earns blocks only cross-site requests, never the visitor's own sessions or sticks. The header
+// can be faked, so the split is one-way: a ban on the plain address covers this bucket too, and
+// rateOk gives it only a fraction of the quota.
+export function abuseKey(ip: string, fetchSite: string | string[] | undefined) {
+  return fetchSite === "cross-site" && ip !== "unknown" ? `cross:${ip}` : ip;
+}
+
+// Node drops its own error listener on upgrade: an unhandled reset would take the process down.
+export function refuseUpgrade(socket: Duplex, status: string, headers = "") {
+  socket.on("error", () => socket.destroy());
+  socket.write(`HTTP/1.1 ${status}\r\n${headers}Connection: close\r\n\r\n`);
+  socket.destroy();
+}
+
 const minute = 60_000;
 const day = 1440 * minute;
 const windowMs = 5 * minute;
@@ -22,7 +39,10 @@ export class AbuseGuard {
   private nextSweep = 0;
 
   retryAfter(ip: string, now = Date.now()) {
-    const until = this.histories.get(ip)?.until ?? 0;
+    const until = Math.max(
+      this.histories.get(ip)?.until ?? 0,
+      ip.startsWith("cross:") ? this.histories.get(ip.slice(6))?.until ?? 0 : 0,
+    );
     return Math.max(0, Math.ceil((until - now) / 1000));
   }
 

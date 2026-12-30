@@ -1,4 +1,4 @@
-import { abuse } from "../util/abuse.js";
+import { abuse, abuseKey } from "../util/abuse.js";
 import type { Env } from "@yapbuddy/config";
 import {
   PROTOCOL_VERSION,
@@ -299,6 +299,7 @@ export function attachGateway(opts: {
     ws.on("error", () => ws.terminate());
     const socketIp = floodKey(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]));
     anonymous.set(ws, socketIp);
+    const banKey = abuseKey(socketIp, req.headers["sec-fetch-site"]);
     const victim = anonymousVictim(anonymous, anonymous.get(ws)!);
     if (victim) {
       anonymous.delete(victim);
@@ -371,11 +372,11 @@ export function attachGateway(opts: {
         : data.byteLength;
       const limit = FLOOD.wsText;
       if (!isBinary && !rateOk(limit.name, connFloodKey, limit.max, limit.windowMs)) {
-        abuse.record(socketIp, "rate_limited", "ws");
+        abuse.record(banKey, "rate_limited", "ws");
         ws.terminate();
         return;
       }
-      if (abuse.retryAfter(socketIp) ||
+      if (abuse.retryAfter(banKey) ||
           queuedFrames >= MAX_QUEUE_FRAMES || queuedBytes + size > MAX_QUEUE_BYTES ||
           totalQueuedBytes + size > MAX_TOTAL_QUEUE_BYTES) {
         ws.terminate();
@@ -390,7 +391,7 @@ export function attachGateway(opts: {
       msgChain = msgChain
         .then(async () => {
           try {
-            if (abuse.retryAfter(socketIp)) {
+            if (abuse.retryAfter(banKey)) {
               ws.terminate();
               return;
             }
@@ -431,7 +432,7 @@ export function attachGateway(opts: {
             try {
               raw = JSON.parse(String(data));
             } catch {
-              abuse.record(socketIp, "malformed", "ws");
+              abuse.record(banKey, "malformed", "ws");
               send({ type: "error", code: "bad_message", message: "invalid message" });
               return;
             }
@@ -443,7 +444,7 @@ export function attachGateway(opts: {
                 console.log(JSON.stringify({ msg: "unknown_message_type", type }));
               } else {
                 console.warn(JSON.stringify({ msg: "bad_message", error: parsed.error.message }));
-                abuse.record(socketIp, "malformed", "ws");
+                abuse.record(banKey, "malformed", "ws");
                 send({ type: "error", code: "bad_message", message: "invalid message" });
               }
               return;
@@ -1191,8 +1192,8 @@ export function attachGateway(opts: {
             return;
           }
           const h = FLOOD.wsHello;
-          if (!rateOk(h.name, socketIp, h.max, h.windowMs)) {
-            abuse.record(socketIp, "rate_limited", "ws");
+          if (!rateOk(h.name, banKey, h.max, h.windowMs)) {
+            abuse.record(banKey, "rate_limited", "ws");
             send({ type: "error", code: "rate_limited", message: "too many hellos, wait" });
             ws.close();
             return;
@@ -1212,14 +1213,14 @@ export function attachGateway(opts: {
 
           if (msg.kind === "stick") {
             if (!msg.authToken) {
-              abuse.record(socketIp, "unauthorized", "ws");
+              abuse.record(banKey, "unauthorized", "ws");
               send({ type: "error", code: "auth_required", message: "device token required" });
               return;
             }
             const client = await clients.findByDeviceToken(msg.authToken);
             if (!client) {
               // Stick must clear NVS token and show pair code again.
-              abuse.record(socketIp, "unauthorized", "ws");
+              abuse.record(banKey, "unauthorized", "ws");
               send({ type: "error", code: "auth_invalid", message: "unknown device" });
               return;
             }
@@ -1558,7 +1559,7 @@ export function attachGateway(opts: {
           }
           if (!consumed) {
             notePairFail(ip);
-            abuse.record(socketIp, "unauthorized", "ws");
+            abuse.record(banKey, "unauthorized", "ws");
             console.warn(JSON.stringify({ msg: "pair_invalid" }));
             send({ type: "error", code: "pair_invalid", message: "invalid or expired code" });
             return;

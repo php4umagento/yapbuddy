@@ -1,4 +1,4 @@
-import { abuse } from "./util/abuse.js";
+import { abuse, abuseKey, refuseUpgrade } from "./util/abuse.js";
 import { listenForStickChanges } from "./gateway/stickPrivacy.js";
 import { createStripe } from "./hosted/stripe.js";
 import { sendBillingNotices } from "./hosted/notices.js";
@@ -7,7 +7,7 @@ import { serve } from "@hono/node-server";
 import { assertAuthSafety, assertHostedBilling, assertHostedTurnstile, loadEnv } from "@yapbuddy/config";
 import { createDb } from "./db/client.js";
 import { createApi } from "./http/api.js";
-import { attachGateway } from "./gateway/handler.js";
+import { attachGateway, isAppOrigin } from "./gateway/handler.js";
 import { SessionHub } from "./gateway/sessions.js";
 import { AccountService } from "./services/accounts.js";
 import { purgeE2eAccounts, purgeSyntheticFirmwareReleases } from "./services/e2eAccounts.js";
@@ -150,28 +150,32 @@ async function main() {
   const { FLOOD, floodKey, rateOk } = await import("./util/rateLimit.js");
   server.on("upgrade", (req, socket, head) => {
     if (!acceptingUpgrades) {
-      socket.write("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
-      socket.destroy();
+      refuseUpgrade(socket, "503 Service Unavailable");
       return;
     }
     const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
     if (pathname === "/ws" || pathname === "/ws/agents/plugin") {
       const ip = floodKey(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]));
-      const retry = abuse.retryAfter(ip);
+      // Sticks send "file://". Browsers send the page's origin, but not always Sec-Fetch-Site here.
+      const origin = req.headers.origin;
+      if (origin && !origin.startsWith("file:") &&
+          !isAppOrigin(origin, resolved.APP_URL, resolved.NODE_ENV !== "production")) {
+        req.headers["sec-fetch-site"] = "cross-site";
+      }
+      const banKey = abuseKey(ip, req.headers["sec-fetch-site"]);
+      const retry = abuse.retryAfter(banKey);
       if (retry) {
-        socket.end(`HTTP/1.1 429 Too Many Requests\r\nRetry-After: ${retry}\r\nConnection: close\r\n\r\n`);
+        refuseUpgrade(socket, "429 Too Many Requests", `Retry-After: ${retry}\r\n`);
         return;
       }
       const { name, max, windowMs } = FLOOD.wsConnect;
-      if (!rateOk(name, ip, max, windowMs)) {
-        abuse.record(ip, "rate_limited", pathname === "/ws" ? "ws" : "plugin");
-        socket.write("HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n");
-        socket.destroy();
+      if (!rateOk(name, banKey, max, windowMs)) {
+        abuse.record(banKey, "rate_limited", pathname === "/ws" ? "ws" : "plugin");
+        refuseUpgrade(socket, "429 Too Many Requests");
         return;
       }
       if (wsTotal >= WS_MAX_OPEN || (wsOpen.get(ip) ?? 0) >= WS_MAX_PER_IP) {
-        socket.write("HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n");
-        socket.destroy();
+        refuseUpgrade(socket, "429 Too Many Requests");
         return;
       }
       wsTotal++;

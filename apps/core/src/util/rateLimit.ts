@@ -43,6 +43,8 @@ export function rateOk(
 ): boolean {
   const b = bucket(name);
   const k = key || "unknown";
+  // Cross-site traffic is rare when honest (see abuseKey): never a second full quota.
+  if (k.startsWith("cross:")) max = Math.ceil(max / 4);
   if (!b.has(k) && b.size >= 16_384) {
     for (const [entry, times] of b) {
       if (now - (times.at(-1) ?? 0) >= windowMs) b.delete(entry);
