@@ -4,6 +4,8 @@ dist
 .turbo
 .env
 deploy/.env
+deploy/.env.install.*
+deploy/.env.install-lock/
 deploy/compose.local.yml
 # This repo uses pnpm. An accidental `npm install` writes this file.
 package-lock.json

@@ -55,6 +55,14 @@ describe("i18n", () => {
     }
   });
 
+  it("includes installer and recovery copy in every locale", () => {
+    const keys = Object.keys(en).filter((key) => key.startsWith("selfHost."));
+    for (const catalog of [en, pl, fr, es, hi]) {
+      const messages: Record<string, string> = catalog;
+      for (const key of keys) expect(messages[key], key).toBeTruthy();
+    }
+  });
+
   it("home and site keys exist in every locale", () => {
     const extra = [...Object.keys(homeEn), ...Object.keys(siteEn)];
     for (const locale of LOCALES) {

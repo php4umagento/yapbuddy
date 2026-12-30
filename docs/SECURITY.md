@@ -4,7 +4,7 @@
 
 - [ ] Start with [local mode](../README.md#start-on-this-computer) if you only need a browser on this computer. Keep port 8080 on loopback.
 - [ ] Create the owner with a unique password, run `./yapbuddy seal`, then run `./yapbuddy doctor` and check for exactly one owner. In a private browser window, verify that opening `/server` requires sign-in.
-- [ ] Keep `deploy/.env` readable only by the operator (`chmod 600 deploy/.env`). Never share the setup token, keys, environment file or backups in support requests.
+- [ ] Enter the setup token only in your server’s Account form over loopback or trusted HTTPS. Keep `deploy/.env` readable only by the operator (`chmod 600 deploy/.env`). Never share the setup token, keys, environment file or backups in support requests.
 - [ ] For [private LAN use](LAN.md), allow HTTPS only from trusted clients, keep port forwarding off and verify the site is unreachable from outside.
 - [ ] For public use, follow [HTTPS setup](SELF_HOSTING.md#choose-a-deployment). With automatic HTTPS, forward only TCP 80 and 443 to Caddy for YapBuddy. With an existing proxy, keep the app on loopback. Verify the final HTTPS address in a browser without bypassing certificate warnings.
 - [ ] Leave developer login and private webhook access disabled. Set provider spending controls and a daily turn limit in Server. Review the data destinations below before connecting integrations.

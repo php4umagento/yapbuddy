@@ -6,7 +6,7 @@ Start with the [browser quick start](../README.md#start-on-this-computer). Read 
 
 Prefer paid hosting? [YapBuddy managed hosting](https://yapbuddy.com/pricing) is coming soon.
 
-1. [SELF_HOSTING.md](SELF_HOSTING.md) — install, owner login, backup
+1. [SELF_HOSTING.md](SELF_HOSTING.md) — installation modes, owner login, lifecycle, backup and troubleshooting
 2. [DAY1_STICK.md](DAY1_STICK.md) — first Stick flash + pair + talk
 3. [FIRMWARE.md](FIRMWARE.md) — build and flash
 4. [PAIRING.md](PAIRING.md) — Stick / web pairing

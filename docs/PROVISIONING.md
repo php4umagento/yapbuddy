@@ -2,16 +2,17 @@
 
 ## Flasher page (`/setup/flash`) — primary
 
+Owners can use the bundled release images by following [the device guide](DAY1_STICK.md#flash-and-pair). Continue below for firmware development.
+
 Uses [ESP Web Tools](https://esphome.github.io/esp-web-tools/) in Chrome/Edge:
 
 1. On the Mac: `./scripts/prepare-web-flash.sh` (patch-bumps [`firmware/VERSION`](../firmware/VERSION) once, then builds every board into `apps/web/public/firmware/{deviceModel}/` — `stick-s3/` and `amoled-216/`). `DEVICE_MODEL=amoled-216` builds one board only. Use `--no-bump` to rebuild the same version; `--bump minor` / `--bump major` for larger changes. Manifest URL is `/firmware/{deviceModel}/manifest.json` (not `/files/…`, which is MinIO); `/setup/flash?model=amoled-216` picks the board.
 2. Open `/setup/flash`:
-   - **Self-host** — enter **Core host** (LAN IP) and port (`8081` / Caddy `8080`)
-   - **Hosted** — Core host/port are locked to this cloud (`CORE_URL` / `APP_URL`); firmware is from this deploy only
+   - Enter the trusted HTTPS hostname and port for [your self-host installation](SELF_HOSTING.md#choose-a-deployment).
 3. Connect USB StickS3 → **Connect & install**
 4. ESP Web Tools **Improv** asks for 2.4 GHz Wi‑Fi (SSID/password stay on device)
-5. **Core URL** — hosted cloud sends it automatically after Improv Wi‑Fi (retry button remains). Self-host: enter LAN host/port, then **Send server address**. Stick stores host/port in NVS and opens `/ws`.
-6. Pair on `/devices` (hosted talk still needs an active subscription)
+5. **Core URL** — check the HTTPS hostname and port, then choose **Send server address**. Stick stores host/port in NVS and opens `/ws`.
+6. Pair on `/devices`
 
 Up to **3 Wi‑Fi networks** are kept in NVS. Run Improv again (same flash page or [improv-wifi.com](https://www.improv-wifi.com/)) to add home / office / hotspot.
 
@@ -31,7 +32,7 @@ Serial protocol (line-based, 115200, same channel as `YBCFG`):
 
 Accepted: `en` `en-GB` `en-US` `en-CA` `pl` `fr` `fr-CA` `es` `es-MX` `hi` (stored as the Core speaking code, e.g. `es` → `es-MX`). Stick chrome strings exist for en / pl / fr / es; `hi` keeps English chrome with the Devanagari caption font.
 
-Firmware holds no account secrets — only Wi‑Fi slots, Core URL, and (after pair) device token in NVS. Release images default Core to `yapbuddy.com:443` (staging builds override to `staging.yapbuddy.com`) so SoftAP onboarding works with no USB.
+Firmware holds no account secrets — only Wi‑Fi slots, Core URL, and (after pair) device token in NVS. Set the server address to your own instance during provisioning.
 
 ## Developer shortcut (optional)
 

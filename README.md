@@ -19,15 +19,20 @@ Talk to a personal AI companion in your browser or on a handheld device. One own
 
 ## Start on this computer
 
-1. Install [Docker with Compose v2](https://docs.docker.com/engine/install/) and start Docker. Use a Bash terminal on Linux or macOS, or a WSL2 Linux terminal with Docker integration on Windows. You also need curl and OpenSSL.
-2. Download and extract the repository, or clone it with Git. Open a terminal in the folder containing `setup.sh`. Keep the entire folder, including hidden files.
-3. Run the commands below. The first build downloads dependencies and can take several minutes. Local mode only listens on this computer.
+1. Install [Docker with Compose v2](https://docs.docker.com/engine/install/) and start Docker. Use Bash on macOS or Ubuntu and install curl and OpenSSL. On Windows, use a WSL2 Linux terminal with Docker integration.
+2. In a Git checkout, open a terminal in the repository root and run the following.
 
 ```bash
-docker compose version
-chmod +x setup.sh yapbuddy
-./setup.sh local
+./yapbuddy setup local
 ```
+
+3. If you downloaded the ZIP, extract the whole archive and open a terminal in the folder containing `yapbuddy`. Use Bash so the command works even if extraction removed executable permissions.
+
+```bash
+bash ./yapbuddy setup local
+```
+
+The first build downloads dependencies and can take several minutes. Local mode listens on `127.0.0.1:8080`. For guided setup or to resume an interrupted installation, run `./yapbuddy wizard`. On a ZIP installation, prefix subsequent `./yapbuddy` commands with `bash`.
 
 4. Open [Create your owner account](http://localhost:8080/account). Enter your email, a unique password and the private setup token printed in the terminal.
 5. Remove the setup token and check that the server reports one owner.
@@ -40,7 +45,7 @@ chmod +x setup.sh yapbuddy
 6. Sign in again if prompted. In [Server](http://localhost:8080/server), add an OpenAI API key, save it and choose **Test providers**. The three test requests can incur charges. Set a daily turn limit. You can also [connect local AI services](docs/SELF_HOSTING.md#providers).
 7. Choose a buddy, open **Talk** and allow microphone access. Say hello and listen for the reply.
 
-Use `./yapbuddy stop` to pause the server and `./yapbuddy start` to resume. If setup fails, see [troubleshooting](docs/SELF_HOSTING.md#troubleshooting).
+Use `./yapbuddy stop` to pause the server and `./yapbuddy start` to resume. If setup fails, run `./yapbuddy doctor` and see [troubleshooting](docs/SELF_HOSTING.md#troubleshooting).
 
 ## Which device should I buy?
 

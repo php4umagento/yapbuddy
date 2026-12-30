@@ -30,22 +30,22 @@ https://buddy.example.org {
 
 ## Start and verify
 
-Follow the [prerequisites](../README.md#start-on-this-computer). For a fresh installation run the following from the extracted folder.
+Follow the [prerequisites](../README.md#start-on-this-computer). For a fresh Git checkout, run the following from the repository root. Prefix the command with `bash` if you extracted the ZIP.
 
 ```bash
-chmod +x setup.sh yapbuddy
-./setup.sh lan buddy.example.org
+./yapbuddy setup lan buddy.example.org
 ```
 
 LAN mode configures the app for HTTPS and keeps Docker on loopback. You supply the proxy, certificate and network restrictions. The installer cannot determine who can reach your proxy.
 
-**Moving an existing installation** — run `./yapbuddy backup` and `./yapbuddy stop`. Remove any previous public forwarding, public DNS and outside proxy routes. In `deploy/.env`, set the four values below, preserving credentials and project name. Run `./yapbuddy start`.
+**Moving an existing installation** — run `./yapbuddy backup` and `./yapbuddy stop`. Remove any previous public forwarding, public DNS and outside proxy routes. In `deploy/.env`, set the values below, preserving credentials and project name. Run `./yapbuddy start`.
 
 ```dotenv
 APP_URL=https://buddy.example.org
 CORE_URL=wss://buddy.example.org/ws
 EDGE_BIND=127.0.0.1:8080
 CADDY_SITE=:80
+SELFHOST_INSTALL_MODE=lan
 ```
 
 1. On the LAN, open `https://buddy.example.org/account` without certificate warnings. For a new installation [create and seal the owner](SELF_HOSTING.md#first-login). Run `./yapbuddy doctor` and check for one owner.

@@ -4,24 +4,26 @@ New installation? Start with the [prerequisites and browser walkthrough](../READ
 
 ## Choose a deployment
 
-Run one command from the repository root. Docker builds the application on the first run. The installer creates a private `deploy/.env` with unique credentials and a Compose project name. Rerunning preserves it.
+Run one command from the repository root. Docker builds the application on the first run. The installer creates a private `deploy/.env` with unique credentials and a Compose project name. Rerunning the same mode preserves it. A mode or hostname mismatch stops setup. Existing scripts can keep using `./setup.sh` with their existing arguments.
 
 | Situation | First install | Access |
 |---|---|---|
-| Try in a browser on this computer | `./setup.sh local` | http://localhost:8080 |
-| [Private home or office LAN](LAN.md) | `./setup.sh lan buddy.example.org` | Your LAN-only HTTPS proxy forwards to loopback. No public access needed. |
-| Public DNS name pointing at this host | `./setup.sh domain buddy.example.org` | Caddy manages HTTPS on ports 80 and 443 |
-| Existing HTTPS proxy on this host | `./setup.sh proxy buddy.example.org` | Proxy to http://127.0.0.1:8080 including WebSocket upgrades |
+| Try in a browser on this computer | `./yapbuddy setup local` | http://localhost:8080 |
+| [Private home or office LAN](LAN.md) | `./yapbuddy setup lan buddy.example.org` | Your LAN-only HTTPS proxy forwards to loopback. No public access needed. |
+| Public DNS name pointing at this host | `./yapbuddy setup domain buddy.example.org` | Caddy manages HTTPS on ports 80 and 443 |
+| Existing HTTPS proxy on this host | `./yapbuddy setup proxy buddy.example.org` | Proxy to http://127.0.0.1:8080 including WebSocket upgrades |
+
+Run `./yapbuddy wizard` in a terminal to choose a mode or resume setup. In an extracted archive, prefix commands with `bash`, for example `bash ./yapbuddy setup local`.
 
 Replace `buddy.example.org` with your own hostname. For domain mode, point DNS at this host and allow inbound TCP 80 and 443 to Caddy. For all HTTPS modes, open `https://buddy.example.org/account` using your own hostname. Complete [first login](#first-login), run `./yapbuddy doctor`, then [connect a device](DAY1_STICK.md).
 
 For a home network use split DNS and an existing proxy with a trusted certificate. Route the whole origin including /api and /ws. Keep the external host header. Leave database, object storage, Redis and Core ports private. Local mode deliberately listens on loopback. For a remote browser trial use an SSH tunnel to port 8080.
 
-To move an existing installation to a [private LAN](LAN.md#start-and-verify), follow that guide. To move a local installation to a public domain, back up, run `./yapbuddy stop`, then edit deploy/.env. Set APP_URL=https://buddy.example.org and CORE_URL=wss://buddy.example.org/ws. For Caddy-managed HTTPS also set EDGE_BIND=0.0.0.0:80 and CADDY_SITE=buddy.example.org. Keep the project name and credentials. Run `./yapbuddy start`.
+To move an existing installation to a [private LAN](LAN.md#start-and-verify), follow that guide. To move a local installation to a public domain, back up, run `./yapbuddy stop`, then edit deploy/.env. Set `APP_URL=https://buddy.example.org`, `CORE_URL=wss://buddy.example.org/ws` and `SELFHOST_INSTALL_MODE=domain`. For Caddy-managed HTTPS also set EDGE_BIND=0.0.0.0:80 and CADDY_SITE=buddy.example.org. Keep the project name and credentials. Run `./yapbuddy start`.
 
 ## First login
 
-Go to /account, enter your email, a unique password and the terminal setup token. No SMTP is required. If the token was not printed, read OWNER_BOOTSTRAP_TOKEN in deploy/.env privately. Run `./yapbuddy seal` once to remove it. No public registration is available. The owner is the administrator.
+Go to `/account` on your server and enter your email, a unique password and the setup token from your private terminal. No SMTP is required. If you left setup early, run `./yapbuddy wizard` again. For headless setup, read `OWNER_BOOTSTRAP_TOKEN` in `deploy/.env` privately. Run `./yapbuddy seal` once to remove it, then run `./yapbuddy doctor` to verify that the server sees one owner. No public registration is available. The owner is the administrator.
 
 ## Providers
 
@@ -56,6 +58,9 @@ The owner can pause new conversations or set daily and monthly turn limits. Zero
 | `./yapbuddy update` | For Git source installs, back up, fast-forward the checkout, rebuild and check health |
 | `./yapbuddy stop` | Stop services while keeping data |
 | `./yapbuddy start` | Start or apply configuration changes |
+| `./yapbuddy restart` | Stop and start the configured services |
+| `./yapbuddy status` | Show the configured project's containers |
+| `./yapbuddy logs` | Inspect recent service logs |
 
 Backups contain credentials and private content. Archives are compressed, **unencrypted** and owner-readable. Keep them on encrypted storage, copy them off the host, restrict access and set a retention policy. Only restore trusted archives. Backups briefly stop object storage. Avoid changing firmware during the backup. Redis queues and Caddy certificates are recreated.
 
@@ -65,14 +70,16 @@ For nightly backups add a cron entry with the correct absolute path and an envir
 15 3 * * * cd /srv/yapbuddy && ./yapbuddy backup
 ```
 
-**Downloaded ZIP or tarball** — the source update command requires Git. Run `./yapbuddy backup`, note the absolute archive path and run `./yapbuddy stop`. Extract the new version into a separate directory. In that directory run `chmod +x setup.sh yapbuddy`, then `./yapbuddy restore /absolute/path/archive.tar.gz` using your backup path. Restore starts the new installation. Skip `setup.sh` because the backup already includes configuration. Run `./yapbuddy doctor` and verify login, memories and devices. Keep the old folder and volumes until verified. To roll back, stop the new installation and run `./yapbuddy start` in the old folder.
+**Downloaded ZIP or tarball** — the source update command requires Git. Run `./yapbuddy backup`, note the absolute archive path and run `./yapbuddy stop`. Extract the new version into a separate directory. In that directory run `bash ./yapbuddy restore /absolute/path/archive.tar.gz` using your backup path. Restore starts the new installation using the configuration in the backup. Run `./yapbuddy doctor` and verify login, memories and devices. Keep the old folder and volumes until verified. To roll back, stop the new installation and run `./yapbuddy start` in the old folder.
 
 **Git clone** — before running `./yapbuddy update`, record `git rev-parse HEAD`. If migration or health checks fail, stop the failed project, check out the previous revision in another directory and restore its backup. Restore generates a new project name, leaving the previous volumes untouched. Stop the old project first to free its ports. Verify login, memory and devices before retiring any old volumes.
 
 ## Troubleshooting
 
+Installer exit codes are `0` for success or help, `1` for an operation failure or cancellation, and `2` for invalid or missing arguments.
+
 - No microphone prompt → open localhost or HTTPS and review site permissions.
 - Stick cannot connect → check DNS from Wi-Fi, the certificate chain and network time. See [Stick setup](DAY1_STICK.md).
 - Provider test fails → check key permissions, credit, model availability and connectivity from Core.
-- Startup fails → run `./yapbuddy doctor` and `docker compose -f deploy/compose.yml logs --tail 50 core`. Redact identifiers and secrets before sharing.
+- Startup fails → run `./yapbuddy doctor` and `./yapbuddy logs`. If the edge port is in use, stop the other service or project before retrying. Share the OS, Docker and Compose versions, install mode, failing command and relevant redacted log lines. Keep tokens, passwords, provider keys, environment files, backups and account details private.
 - Deleted the sole owner → add a new OWNER_BOOTSTRAP_TOKEN generated with `openssl rand -hex 32`, restart and create an owner again. Restore a backup to recover deleted data.

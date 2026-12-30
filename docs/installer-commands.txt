@@ -1,0 +1,9 @@
+./yapbuddy setup local
+bash ./yapbuddy setup local
+./yapbuddy wizard
+./yapbuddy doctor
+./yapbuddy start
+./yapbuddy stop
+./yapbuddy restart
+./yapbuddy status
+./yapbuddy logs

@@ -10,7 +10,7 @@ Speech / TTS downlink regressions: **[SPEECH.md](SPEECH.md)** (run `pio test -e 
 
 Follow **[DAY1_STICK.md](DAY1_STICK.md)** / **[PROVISIONING.md](PROVISIONING.md)**.
 
-1. `./scripts/prepare-web-flash.sh` then `/setup/flash` (Chrome/Edge): install → Improv Wi‑Fi → Send Core URL
+1. `./scripts/prepare-web-flash.sh --no-bump` then `/setup/flash` (Chrome/Edge): install → Improv Wi‑Fi → Send Core URL
 2. Stick shows 6-digit code → claim on `/devices` → press button to pair
 3. Hold button to talk (Opus 60 ms uplink by default; `-DUPLINK_PCM=1` for raw PCM16 desk debug; WAV/PCM reply down)
 

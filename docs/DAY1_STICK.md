@@ -15,7 +15,7 @@ Have a USB-C **data** cable, a computer with desktop Chrome or Edge, and a 2.4 G
 
 ## Flash and pair
 
-Set up [HTTPS on your server](SELF_HOSTING.md#choose-a-deployment) before flashing. Installing the image replaces the board’s existing firmware.
+Set up [HTTPS on your server](SELF_HOSTING.md#choose-a-deployment), create the owner and run `./yapbuddy doctor` before flashing. Installing the image replaces the board’s existing firmware.
 
 For a Stick, use a DNS name reachable over Wi-Fi with HTTPS on 443 or 8443. Public firmware trusts ISRG, GTS and DigiCert Global roots. It needs network time and rejects plaintext connections. A local development certificate or localhost address will not work.
 
