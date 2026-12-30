@@ -53,6 +53,45 @@ flash_check_port() {
   fi
 }
 
+flash_python_ok() {
+  python3 -I -c 'import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1
+}
+
+# Read-only report for `doctor`. Always succeeds: a server needs no device attached.
+flash_doctor() {
+  local root=$1 board version images=() line port problems found=0
+  echo 'Flashing from this computer (only needed for ./yapbuddy flash):'
+  if "$root/.venv-flash/bin/esptool" version >/dev/null 2>&1; then
+    echo '  Tools: ready'
+  elif flash_python_ok; then
+    echo '  Tools: Python is ready; esptool is installed on the first flash'
+  else
+    echo '  Tools: needs Python 3.10 or newer with venv (macOS: brew install python; Ubuntu: sudo apt install python3-venv)'
+  fi
+  for board in stick-s3 amoled-216; do
+    line="$root/apps/web/public/firmware/$board/manifest.json"
+    version=missing
+    if [[ -f "$line" ]]; then
+      version=$(flash_manifest "$line" 2>/dev/null) || version=unreadable
+      version=${version%%$'\n'*}
+    fi
+    images+=("$board $version")
+  done
+  printf '  Images: %s, %s (source %s)\n' "${images[0]}" "${images[1]}" \
+    "$(tr -d '[:space:]' < "$root/firmware/VERSION" 2>/dev/null || echo unknown)"
+  while IFS= read -r port; do
+    [[ -n "$port" ]] || continue
+    found=1
+    if problems=$(flash_check_port "$port" 2>&1); then
+      printf '  Device: %s is ready\n' "$port"
+      [[ -z "$problems" ]] || printf '    %s\n' "$problems"
+    else
+      printf '  Device: %s\n' "$problems"
+    fi
+  done <<< "$(flash_ports)"
+  [[ "$found" == 1 ]] || echo '  Device: none connected (use a USB data cable)'
+}
+
 # Prints the esptool path, installing it into a local environment on first use.
 flash_tool() {
   local venv="$1/.venv-flash" assume_yes=$2
@@ -60,14 +99,14 @@ flash_tool() {
     printf '%s\n' "$venv/bin/esptool"
     return 0
   fi
-  python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null ||
+  flash_python_ok ||
     { flash_error 'Flashing needs Python 3.10 or newer (macOS: brew install python; Ubuntu: sudo apt install python3-venv).'; return 1; }
   if [[ "$assume_yes" != 1 ]]; then
     installer_confirm "Install esptool $FLASH_ESPTOOL_VERSION into .venv-flash (downloads from PyPI)?" ||
       { flash_error 'Cancelled. Nothing was flashed.'; return 1; }
   fi
-  if ! python3 -m venv --clear "$venv" >&2 ||
-    ! "$venv/bin/python" -m pip install --quiet --disable-pip-version-check "esptool==$FLASH_ESPTOOL_VERSION" >&2; then
+  if ! python3 -I -m venv --clear "$venv" >&2 ||
+    ! "$venv/bin/python" -I -m pip install --quiet --disable-pip-version-check "esptool==$FLASH_ESPTOOL_VERSION" >&2; then
     flash_error 'Could not install esptool. On Ubuntu run: sudo apt install python3-venv'
     return 1
   fi

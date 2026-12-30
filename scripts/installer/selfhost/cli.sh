@@ -566,6 +566,8 @@ selfhost_main() {
       [[ $# == 0 ]] || bad_usage "$command takes no arguments." ;;
     *) bad_usage "Unknown command: $command" ;;
   esac
+  # First, so the server result stays at the end.
+  [[ "$command" != doctor ]] || flash_doctor "$PWD"
   reject_overrides
   if [[ "$command" == doctor && ! -e "$config" && ! -L "$config" ]]; then
     printf 'Unconfigured. Run ./yapbuddy setup local or open the wizard.\n'

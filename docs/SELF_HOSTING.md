@@ -51,7 +51,7 @@ The owner can pause new conversations or set daily and monthly turn limits. Zero
 
 | Command | Purpose |
 |---|---|
-| `./yapbuddy doctor` | Check containers, database, owner count and public origin |
+| `./yapbuddy doctor` | Check containers, database, owner count, public origin, and whether this computer is ready to flash a device |
 | `./yapbuddy reset-password` | Set a new owner password on the host and expire sessions |
 | `./yapbuddy backup` | Save configuration, PostgreSQL and object data under backups/ |
 | `./yapbuddy restore /absolute/path/archive.tar.gz` | Restore into a fresh checkout with no deploy/.env |

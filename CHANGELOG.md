@@ -7,7 +7,7 @@
 - `logs -f`, `version` and `uninstall` commands, and more actions in the wizard menu.
 
 ### Changed
-- Startup shows Docker's progress. `doctor` also checks the `/ws` upgrade and free disk space.
+- Startup shows Docker's progress. `doctor` also checks the `/ws` upgrade, free disk space and whether the computer is ready to flash.
 
 ## 0.1.0 - 2026-12-29
 

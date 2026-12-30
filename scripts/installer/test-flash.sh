@@ -73,4 +73,25 @@ grep -F 'older or different' "$fixture/out" >/dev/null
 rm "$images/firmware.bin"
 refuses 'missing image' stick-s3 --yes
 
+# Doctor reports readiness, never fails and never writes to a device.
+for f in bootloader partitions firmware; do echo x > "$images/$f.bin"; done
+manifest 1.2.3
+rm -f "$fixture/calls"
+report() { (flash_doctor "$fixture") >"$fixture/out" 2>&1 </dev/null; }
+report
+grep -F 'stick-s3 1.2.3' "$fixture/out" >/dev/null
+grep -F 'amoled-216 missing' "$fixture/out" >/dev/null
+grep -F "$fixture/port0 is ready" "$fixture/out" >/dev/null
+fake_busy=1 report
+grep -F 'Another program is using' "$fixture/out" >/dev/null
+fake_ports= report
+grep -F 'none connected' "$fixture/out" >/dev/null
+[[ ! -e "$fixture/calls" && ! -e "$fixture/.venv-flash" ]]
+
+# A module planted in the folder the command is run from must not execute.
+mkdir "$fixture/planted"
+echo "open('ran', 'w')" > "$fixture/planted/venv.py"
+(cd "$fixture/planted" && flash_python_ok) || true
+[[ ! -e "$fixture/planted/ran" ]] || { echo 'Ran a planted Python module' >&2; exit 1; }
+
 echo 'Flash command checks passed.'
