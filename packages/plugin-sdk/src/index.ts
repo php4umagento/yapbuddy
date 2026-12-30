@@ -4,7 +4,7 @@ export const toolDefSchema = z.object({
   name: z.string(),
   description: z.string(),
   sideEffect: z.enum(["none", "read", "write"]),
-  parameters: z.record(z.unknown()).optional(),
+  parameters: z.record(z.string(), z.unknown()).optional(),
 });
 export type ToolDef = z.infer<typeof toolDefSchema>;
 
