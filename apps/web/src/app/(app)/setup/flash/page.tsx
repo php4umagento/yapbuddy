@@ -380,7 +380,7 @@ export default function FlashPage() {
   const [langBusy, setLangBusy] = useState(false);
   const [langStatus, setLangStatus] = useState("");
   const [langTone, setLangTone] = useState<"ok" | "error" | "info">("info");
-  /** Desk localhost only — never show Mac prepare-script copy on hosted. */
+  /** Desk localhost only — never show prepare-script copy on hosted. */
   const [localDesk, setLocalDesk] = useState(false);
   /** Hosted: auto YBCFG once after Improv / wifi list shows a network. */
   const autoCoreSentRef = useRef(false);
@@ -713,7 +713,7 @@ export default function FlashPage() {
     const portNum = Number(corePort);
     if (!coreLocked && (!/^[a-zA-Z0-9.-]+$/.test(host) || /^(localhost|127\.|0\.)/i.test(host) ||
         ![443, 8443].includes(portNum))) {
-      setCfgMsg("Use a Stick-reachable DNS name with a trusted certificate on port 443 or 8443.", "error");
+      setCfgMsg(t("flash.needDnsHttps"), "error");
       return;
     }
     if (!host) {
@@ -1182,10 +1182,10 @@ export default function FlashPage() {
                     <p className="muted flash-note">{t("flash.hostedCoreAuto")}</p>
                   ) : null}
                   {(![443, 8443].includes(Number(corePort)) || coreHost === "localhost") && (
-                    <p role="alert">This address is for browser testing. Connect a domain with HTTPS before pairing your Stick.</p>
+                    <p role="alert">{t("flash.browserTestAddress")}</p>
                   )}
                   {!coreLocked ? (
-                  <details><summary>Advanced server settings</summary>
+                  <details><summary>{t("flash.advancedServer")}</summary>
                   <div className="flash-core-fields">
                     <label>
                       {t("flash.coreHost")}
@@ -1273,14 +1273,34 @@ export default function FlashPage() {
           </section>
         </>
       ) : (
-        <p className="product-status is-error">
-          {model === DEFAULT_DEVICE_MODEL
-            ? t(localDesk ? "flash.noFirmwareOnTheMac" : "flash.noFirmware")
-            : t(localDesk ? "flash.noFirmwareForModelOnTheMac" : "flash.noFirmwareForModel", {
-                model: modelInfo.displayName,
-                id: model,
-              })}
-        </p>
+        <section className="card flash-empty" data-testid="flash-empty">
+          <p className="product-status is-error">
+            {model === DEFAULT_DEVICE_MODEL
+              ? t(localDesk ? "flash.noFirmwareOnTheMac" : "flash.noFirmware")
+              : t(localDesk ? "flash.noFirmwareForModelOnTheMac" : "flash.noFirmwareForModel", {
+                  model: modelInfo.displayName,
+                  id: model,
+                })}
+          </p>
+          <p className="muted">{t("flash.stillTalkInBrowser")}</p>
+          {localDesk ? (
+            <p className="muted flash-desk-hint">
+              <code>
+                {model === DEFAULT_DEVICE_MODEL
+                  ? t("flash.deskBuildHint")
+                  : `DEVICE_MODEL=${model} ./scripts/prepare-web-flash.sh --no-bump`}
+              </code>
+            </p>
+          ) : null}
+          <div className="account-actions">
+            <Link href="/talk" className="btn-primary">
+              {t("nav.talk")}
+            </Link>
+            <Link href="/devices" className="btn-secondary">
+              {t("nav.devices")}
+            </Link>
+          </div>
+        </section>
       )}
     </div>
   );

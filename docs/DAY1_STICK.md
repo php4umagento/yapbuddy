@@ -25,4 +25,4 @@ For a Stick, use a DNS name reachable over Wi-Fi with HTTPS on 443 or 8443. Publ
 4. Enter the six-digit code shown by the Stick in Devices → Add Stick. Confirm with the front button on M5StickS3 or KEY3 on Waveshare.
 5. Hold the same button to talk and release to send. Repeat for another device. They share your owner profile and memories.
 
-If no serial device appears, close other serial monitors and try a data cable. If the code expires, use the new code. Unlink a lost device in Devices. For firmware upgrades use the bundled USB image. Signed OTA requires the matching signing infrastructure. Private signing keys are never distributed.
+If no serial device appears, close other serial monitors and try a data cable. On Linux, the browser's USB access also needs OS permission: add your user to the `dialout` group (`sudo usermod -aG dialout $USER`, then log out and back in) if the port is listed but connecting fails or is denied. If the code expires, use the new code. Unlink a lost device in Devices. For firmware upgrades use the bundled USB image. Signed OTA requires the matching signing infrastructure. Private signing keys are never distributed.

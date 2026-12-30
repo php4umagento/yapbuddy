@@ -1,3 +1,6 @@
+import { abuse } from "../util/abuse.js";
+import { clientIp } from "../util/clientIp.js";
+import { floodKey } from "../util/rateLimit.js";
 import { type WebSocket, type WebSocketServer } from "ws";
 import { eq } from "drizzle-orm";
 import type { Db } from "../db/client.js";
@@ -64,7 +67,8 @@ export function attachPluginGateway(opts: {
     },
   });
 
-  opts.wss.on("connection", (ws) => {
+  opts.wss.on("connection", (ws, req) => {
+    const ip = floodKey(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]));
     ws.on("error", () => ws.terminate());
     let checking = false;
     const timer = setTimeout(() => {
@@ -75,10 +79,12 @@ export function attachPluginGateway(opts: {
     }, 10_000);
 
     ws.on("message", (data) => {
+      if (abuse.retryAfter(ip)) return ws.terminate();
       if (checking) return;
       const raw = typeof data === "string" ? data : data.toString("utf8");
       const frame = parsePluginFrame(raw);
       if (!frame || frame.type !== "hello" || frame.v !== PLUGIN_PROTOCOL_V) {
+        abuse.record(ip, "malformed", "plugin");
         sendErr(ws, "hello_required", "First frame must be hello");
         ws.close();
         return;
@@ -87,6 +93,7 @@ export function attachPluginGateway(opts: {
       const accountId = typeof frame.accountId === "string" ? frame.accountId.trim() : "";
       const token = typeof frame.token === "string" ? frame.token.trim() : "";
       if ((backend !== "hermes" && backend !== "openclaw") || !accountId || !token) {
+        abuse.record(ip, "malformed", "plugin");
         sendErr(ws, "invalid_hello", "backend, accountId, token required");
         ws.close();
         return;
@@ -95,12 +102,14 @@ export function attachPluginGateway(opts: {
       void (async () => {
         const acc = (await opts.db.select().from(accounts).where(eq(accounts.id, accountId)).limit(1))[0];
         if (!acc || acc.closedAt) {
+          abuse.record(ip, "unauthorized", "plugin");
           sendErr(ws, "unauthorized", "Invalid credentials");
           ws.close();
           return;
         }
         const brain = accountBrain(acc);
         if (!brain.agentPairToken || !sameSecret(token, brain.agentPairToken)) {
+          abuse.record(ip, "unauthorized", "plugin");
           sendErr(ws, "unauthorized", "Invalid credentials");
           ws.close();
           return;
@@ -113,7 +122,7 @@ export function attachPluginGateway(opts: {
           const settings = accountBrain(current);
           if (!settings.agentPairToken || !sameSecret(token, settings.agentPairToken)) return "revoked";
           return inboundGate(settings, [backend]) ? "inactive" : "active";
-        });
+        }, ip);
       })().catch(() => ws.terminate());
     });
 

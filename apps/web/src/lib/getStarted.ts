@@ -31,13 +31,14 @@ export function getStartedState(input: GetStartedInput): GetStartedState {
   const metBuddy = !ONBOARDING_ACTIVE.has(input.onboardingStatus ?? "needed");
   const steps: GetStartedState["steps"] = [
     ...(input.hostedCapabilities ? [{ key: "subscribe" as const, done: subscribed }] : []),
-    { key: "device", done: paired },
     { key: "talk", done: metBuddy },
+    { key: "device", done: paired },
   ];
   return {
     hidden: subscribed && metBuddy,
     steps,
-    next: steps.find((s) => !s.done)?.key,
+    // Device pairing is optional: browser talk is the next required step.
+    next: steps.find((s) => !s.done && s.key !== "device")?.key,
     deviceOffline: paired && !input.sticks.some((s) => s.online),
   };
 }

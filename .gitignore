@@ -4,6 +4,7 @@ dist
 .turbo
 .env
 deploy/.env
+deploy/compose.local.yml
 # This repo uses pnpm. An accidental `npm install` writes this file.
 package-lock.json
 deploy/.active-slot

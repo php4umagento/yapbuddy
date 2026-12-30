@@ -67,6 +67,40 @@ a:hover {
   text-underline-offset: 0.18em;
 }
 
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -3.5rem;
+  z-index: 80;
+  padding: 0.55rem 0.85rem;
+  background: var(--paper-hi);
+  color: var(--ink);
+  border: var(--edge);
+  border-radius: var(--radius-control);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 0.75rem;
+  outline: 2px solid var(--tomato);
+  outline-offset: 2px;
+}
+
+a:focus-visible,
+button:focus-visible,
+.nav-menu:focus-visible,
+.locale-select:focus-visible,
+.stick-ptt:focus-visible {
+  outline: 2px solid var(--tomato);
+  outline-offset: 3px;
+}
+
+#main:focus {
+  outline: none;
+}
+
 .container {
   max-width: 1040px;
   margin: 0 auto;
@@ -1105,6 +1139,11 @@ label {
   letter-spacing: -0.012em;
 }
 
+.talk-lang {
+  margin: 0.35rem 0 0;
+  font-size: 0.92rem;
+}
+
 .talk-meta {
   margin-top: 0.85rem;
   font-size: 0.9rem;
@@ -1176,6 +1215,64 @@ label {
 
 .talk-skip {
   margin-top: 1rem;
+}
+
+.talk-onboard {
+  display: grid;
+  gap: 0.85rem;
+  justify-items: start;
+  margin-top: 0.35rem;
+}
+
+.talk-buddy-asks {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: var(--edge);
+  border-radius: 1rem;
+  background: var(--paper-hi);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.4;
+  max-width: 28rem;
+}
+
+.talk-onboard-steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.talk-hold {
+  min-height: 3rem;
+  padding: 0.85rem 1.35rem;
+  font-weight: 800;
+  touch-action: none;
+  user-select: none;
+}
+
+.talk-hold.is-holding {
+  transform: translate(2px, 2px);
+}
+
+@media (max-width: 800px) {
+  .talk-onboard {
+    justify-items: center;
+  }
+
+  .talk-onboard-steps {
+    text-align: left;
+  }
+}
+
+.flash-empty {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.flash-desk-hint code {
+  font-size: 0.88rem;
 }
 
 @keyframes talkTitleIn {
@@ -1992,6 +2089,11 @@ label {
     0 5px 0 #082a8f,
     0 8px 18px rgba(26, 102, 255, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.stick-ptt:focus-visible {
+  outline: 2px solid #dbe7ff;
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

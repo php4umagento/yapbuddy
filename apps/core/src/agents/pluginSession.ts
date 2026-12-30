@@ -1,3 +1,4 @@
+import { abuse } from "../util/abuse.js";
 import { randomBytes } from "node:crypto";
 import type { WebSocket } from "ws";
 import type { Persona } from "@yapbuddy/protocol";
@@ -27,6 +28,7 @@ type PluginAuthorization = () => Promise<"active" | "inactive" | "revoked">;
 
 type LivePlugin = {
   authorize?: PluginAuthorization;
+  ip?: string;
   ws: WebSocket;
   accountId: string;
   backend: PluginBackend;
@@ -77,7 +79,7 @@ export class PluginSessionHub {
   }
 
   /** Replace any prior connection for this account+backend. */
-  attach(ws: WebSocket, accountId: string, backend: PluginBackend, authorize?: PluginAuthorization) {
+  attach(ws: WebSocket, accountId: string, backend: PluginBackend, authorize?: PluginAuthorization, ip?: string) {
     const key = sessionKey(accountId, backend);
     const prev = this.live.get(key);
     if (prev) {
@@ -91,13 +93,14 @@ export class PluginSessionHub {
         /* ignore */
       }
     }
-    const session: LivePlugin = { ws, accountId, backend, pending: new Map(), authorize };
+    const session: LivePlugin = { ws, accountId, backend, pending: new Map(), authorize, ip };
     this.live.set(key, session);
 
     const timer = authorize ? setInterval(() => void this.canAct(session), 15_000) : undefined;
     timer?.unref();
     let checking = 0;
     ws.on("message", (data) => {
+      if (ip && abuse.retryAfter(ip)) return ws.terminate();
       if (checking >= 16) {
         ws.close(1008, "too many pending messages");
         return;
@@ -247,7 +250,10 @@ export class PluginSessionHub {
 
   private async onMessage(session: LivePlugin, raw: string) {
     const data = parsePluginFrame(raw);
-    if (!data || data.v !== PLUGIN_PROTOCOL_V || typeof data.type !== "string") return;
+    if (!data || data.v !== PLUGIN_PROTOCOL_V || typeof data.type !== "string") {
+      if (session.ip) abuse.record(session.ip, "malformed", "plugin");
+      return;
+    }
 
     if (data.type === "ping") {
       this.send(session.ws, { v: PLUGIN_PROTOCOL_V, type: "pong" });

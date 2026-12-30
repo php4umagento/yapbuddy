@@ -330,6 +330,7 @@ export function DeviceStick({
             type="button"
             className={`stick-ptt ${holding ? "active" : ""}`}
             aria-label={holdLabel}
+            aria-pressed={holding}
             onMouseDown={onHoldStart}
             onMouseUp={onHoldEnd}
             onMouseLeave={() => holding && onHoldEnd()}
@@ -340,6 +341,19 @@ export function DeviceStick({
             onTouchEnd={(e) => {
               e.preventDefault();
               onHoldEnd();
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== " " && e.key !== "Enter") return;
+              e.preventDefault();
+              if (!e.repeat) onHoldStart();
+            }}
+            onKeyUp={(e) => {
+              if (e.key !== " " && e.key !== "Enter") return;
+              e.preventDefault();
+              onHoldEnd();
+            }}
+            onBlur={() => {
+              if (holding) onHoldEnd();
             }}
           />
         ) : (

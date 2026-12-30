@@ -198,6 +198,14 @@ function readCachedGender(): Gender | null {
   }
 }
 
+function languageName(ui: Locale, code: string): string {
+  try {
+    return new Intl.DisplayNames([ui], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 function onboardingIsActive(status: Persona["onboardingStatus"] | undefined): boolean {
   return (
     status === "needed" ||
@@ -259,6 +267,7 @@ export function TalkClient() {
   const [waitlistMode, setWaitlistMode] = useState(true);
   const [hostedGateError, setHostedGateError] = useState(false);
   const [onboardingActive, setOnboardingActive] = useState(false);
+  const [speakingLanguage, setSpeakingLanguage] = useState<string | null>(null);
   const [activePreset, setActivePreset] = useState<(typeof PRESETS)[number]["id"] | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const captureRef = useRef<import("@/lib/pcmCapture").PcmCaptureHandle | null>(null);
@@ -329,6 +338,7 @@ export function TalkClient() {
       .then((r) => {
         if (!r.persona) return;
         applyPersonaLocale(r.persona, setAnimal, setGender, setLocale, setOnboardingActive);
+        setSpeakingLanguage(r.persona.speakingLanguage);
       })
       .catch(() => undefined);
   }, [setLocale]);
@@ -393,6 +403,7 @@ export function TalkClient() {
           setStatus("ready");
           if (msg.buddy) {
             applyPersonaLocale(msg.buddy, setAnimal, setGender, setLocale, setOnboardingActive);
+            setSpeakingLanguage(msg.buddy.speakingLanguage);
           }
           if (msg.usage) {
             setUsage(msg.usage);
@@ -416,6 +427,7 @@ export function TalkClient() {
         }
         if (msg.type === "persona.updated" && msg.persona) {
           applyPersonaLocale(msg.persona, setAnimal, setGender, setLocale, setOnboardingActive);
+          setSpeakingLanguage(msg.persona.speakingLanguage);
         }
         if (msg.type === "proactive.offer" && msg.text) {
           setFace("talking");
@@ -480,7 +492,6 @@ export function TalkClient() {
     }
     holdingRef.current = true;
     setHolding(true);
-    setCaption("");
     setFace("listening");
     try {
       const { startPcm16Capture } = await import("@/lib/pcmCapture");
@@ -497,6 +508,7 @@ export function TalkClient() {
         return;
       }
       captureRef.current = capture;
+      setCaption("");
       pttStartedRef.current = true;
       ws.send(JSON.stringify({ v: PROTOCOL_VERSION, type: "ptt.start" }));
     } catch {
@@ -623,7 +635,7 @@ export function TalkClient() {
         face={face}
         animal={animal}
         gender={gender}
-        lang={locale}
+        lang={speakingLanguage ? uiLocaleFromSpeaking(speakingLanguage) : locale}
         caption={caption}
         hint={status === "ready" || face !== "idle" ? hint : status}
         linkLabel="Web"
@@ -638,6 +650,14 @@ export function TalkClient() {
 
       <div className="talk-copy">
         <h1>{gender === "female" ? t("talk.toHer") : t("talk.toHim")}</h1>
+        {speakingLanguage ? (
+          <p className="muted talk-lang">
+            {t("talk.langLine", {
+              ui: languageName(locale, locale),
+              lang: languageName(locale, speakingLanguage),
+            })}
+          </p>
+        ) : null}
         {hostedMode ? <p className="muted talk-ai-notice">{t("talk.aiNotice")}</p> : null}
         {hostedMode && waitlistMode && usage?.blockReason === "billing_required" ? (
           <p className="muted">
@@ -649,12 +669,48 @@ export function TalkClient() {
           <AllowanceClock compact usage={usage} onUsage={refreshAllowance} />
         )}
         {onboardingActive ? (
-          <>
-            <p className="lede muted">{t("talk.onboardingHint")}</p>
+          <div className="talk-onboard">
+            {caption ? (
+              <p className="talk-buddy-asks" aria-live="polite">
+                {caption}
+              </p>
+            ) : null}
+            <p className="lede muted">{t("talk.onboardingAsk")}</p>
+            <ol className="talk-onboard-steps">
+              <li>{t("talk.onboardingHold")}</li>
+              <li>{t("talk.onboardingHint")}</li>
+            </ol>
+            <button
+              type="button"
+              className={`btn-primary talk-hold${holding ? " is-holding" : ""}`}
+              aria-pressed={holding}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                void start();
+              }}
+              onPointerUp={stop}
+              onPointerCancel={stop}
+              onPointerLeave={stop}
+              onKeyDown={(e) => {
+                if (e.key !== " " && e.key !== "Enter") return;
+                e.preventDefault();
+                if (!e.repeat) void start();
+              }}
+              onKeyUp={(e) => {
+                if (e.key !== " " && e.key !== "Enter") return;
+                e.preventDefault();
+                stop();
+              }}
+              onBlur={() => {
+                if (holding) stop();
+              }}
+            >
+              {holding ? t("talk.release") : t("talk.holdToAnswer")}
+            </button>
             <button type="button" className="ask-chip talk-skip" onClick={skipOnboarding}>
               {t("talk.skipOnboarding")}
             </button>
-          </>
+          </div>
         ) : (
           <>
             <p className="lede muted">{t("talk.orPick")}</p>

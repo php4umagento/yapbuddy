@@ -9,7 +9,7 @@ export default function OpsLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <Nav variant="ops" />
-      <main className="container container-ops">{children}</main>
+      <main id="main" className="container container-ops" tabIndex={-1}>{children}</main>
     </>
   );
 }

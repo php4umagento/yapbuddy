@@ -12,8 +12,8 @@ import { getStartedState, type GetStartedStepKey } from "@/lib/getStarted";
 type Stick = { kind: string; status: string; online: boolean };
 
 /**
- * First-run checklist on Account: subscribe → set up + pair → say hi.
- * Hidden once the user can talk and has met their buddy (device step is optional for browser-only users).
+ * First-run checklist on Account: subscribe → say hi in the browser → optional device.
+ * Hidden once the user can talk and has met their buddy.
  */
 export function GetStarted({
   persona,
@@ -50,6 +50,7 @@ export function GetStarted({
   });
   if (state.hidden) return null;
 
+  const canTalk = state.next !== "subscribe";
   const copy: Record<
     GetStartedStepKey,
     { title: MessageKey; body: MessageKey; note?: MessageKey; actions: ReactNode }
@@ -73,28 +74,28 @@ export function GetStarted({
             </button>
           ),
         },
+    talk: {
+      title: "getStarted.talk.title",
+      body: "getStarted.talk.body",
+      actions: (
+        <Link href="/talk" className="btn-primary">
+          {t("getStarted.talk.browser")}
+        </Link>
+      ),
+    },
     device: {
       title: "getStarted.device.title",
       body: "getStarted.device.body",
-      note: state.deviceOffline ? "getStarted.device.offline" : undefined,
+      note: state.deviceOffline ? "getStarted.device.offline" : "getStarted.device.optional",
       actions: (
         <>
-          <Link href="/devices?tab=pair" className="btn-primary">
+          <Link href="/devices?tab=pair" className="btn-secondary">
             {t("getStarted.device.pair")}
           </Link>
           <Link href="/setup/flash" className="btn-secondary">
             {t("getStarted.device.flash")}
           </Link>
         </>
-      ),
-    },
-    talk: {
-      title: "getStarted.talk.title",
-      body: "getStarted.talk.body",
-      actions: (
-        <Link href="/talk" className="btn-secondary">
-          {t("getStarted.talk.browser")}
-        </Link>
       ),
     },
   };
@@ -108,29 +109,33 @@ export function GetStarted({
       </h2>
       <p className="muted">{t("getStarted.lede")}</p>
       <ol className="get-started-steps">
-        {steps.map((s, i) => (
-          <li
-            key={s.key}
-            className={s.done ? "is-done" : s.key === nextKey ? "is-next" : undefined}
-            aria-current={s.key === nextKey ? "step" : undefined}
-          >
-            <span className="get-started-mark" aria-hidden="true">
-              {s.done ? "✓" : i + 1}
-            </span>
-            <div className="get-started-body">
-              <strong>{t(s.title)}</strong>
-              {s.done ? (
-                <span className="muted"> · {t("getStarted.done")}</span>
-              ) : (
-                <>
-                  <p className="muted">{t(s.body)}</p>
-                  {s.key === nextKey ? <div className="account-actions">{s.actions}</div> : null}
-                </>
-              )}
-              {s.note ? <p className="admin-status">{t(s.note)}</p> : null}
-            </div>
-          </li>
-        ))}
+        {steps.map((s, i) => {
+          const showActions =
+            !s.done && (s.key === nextKey || (s.key === "talk" && canTalk) || s.key === "device");
+          return (
+            <li
+              key={s.key}
+              className={s.done ? "is-done" : s.key === nextKey ? "is-next" : undefined}
+              aria-current={s.key === nextKey ? "step" : undefined}
+            >
+              <span className="get-started-mark" aria-hidden="true">
+                {s.done ? "✓" : i + 1}
+              </span>
+              <div className="get-started-body">
+                <strong>{t(s.title)}</strong>
+                {s.done ? (
+                  <span className="muted"> · {t("getStarted.done")}</span>
+                ) : (
+                  <>
+                    <p className="muted">{t(s.body)}</p>
+                    {showActions ? <div className="account-actions">{s.actions}</div> : null}
+                  </>
+                )}
+                {s.note && !s.done ? <p className="admin-status">{t(s.note)}</p> : null}
+              </div>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

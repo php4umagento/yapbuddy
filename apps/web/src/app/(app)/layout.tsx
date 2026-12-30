@@ -12,7 +12,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <Nav variant="app" />
-      <main className="container">
+      <main id="main" className="container" tabIndex={-1}>
         <Suspense
           fallback={
             <div className="product-skeleton" aria-busy="true">

@@ -7,7 +7,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <Nav variant="marketing" />
-      <main className="container container-marketing">{children}</main>
+      <main id="main" className="container container-marketing" tabIndex={-1}>{children}</main>
       <SiteFooter />
     </>
   );

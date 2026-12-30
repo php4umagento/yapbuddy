@@ -1,3 +1,5 @@
+import { guardApi } from "./abuse.js";
+import { abuse } from "../util/abuse.js";
 import { configureDevice, deviceSettingsSchema, ownerProfiles, ownerSettings, profileSettings } from "../services/devicePrivacy.js";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -166,6 +168,8 @@ export function createApi(deps: {
     }),
   );
 
+  app.use("/api/*", guardApi(requestFloodIp));
+
   // Every /api body is small JSON; refuse anything larger before it is read.
   app.use("/api/*", bodyLimit({ maxSize: 2 * 1024 * 1024, onError: (c) => c.json({ error: "payload_too_large" }, 413) }));
 
@@ -178,6 +182,7 @@ export function createApi(deps: {
     const ip = requestFloodIp(c);
     const { name, max, windowMs } = FLOOD.httpApi;
     if (!rateOk(name, ip, max, windowMs)) {
+      abuse.record(ip, "rate_limited", "http");
       return c.json({ error: "rate_limited" }, 429);
     }
     if (
@@ -207,6 +212,7 @@ export function createApi(deps: {
     if (authish) {
       const a = FLOOD.httpAuth;
       if (!rateOk(a.name, ip, a.max, a.windowMs)) {
+        abuse.record(ip, "rate_limited", "http");
         return c.json({ error: "rate_limited" }, 429);
       }
     }
@@ -219,6 +225,7 @@ export function createApi(deps: {
     if (mutate && (c.req.method === "POST" || c.req.method === "PUT" || c.req.method === "DELETE")) {
       const m = FLOOD.httpMutate;
       if (!rateOk(m.name, ip, m.max, m.windowMs)) {
+        abuse.record(ip, "rate_limited", "http");
         return c.json({ error: "rate_limited" }, 429);
       }
     }
@@ -2671,6 +2678,12 @@ export function createApi(deps: {
           }
         : null,
     });
+  });
+
+  // Only unmatched routes count as scanning. Resource lookups can legitimately return 404.
+  app.notFound((c) => {
+    if (c.req.path.startsWith("/api/")) abuse.record(requestFloodIp(c), "unknown_route", "http");
+    return c.text("404 Not Found", 404);
   });
 
   return app;

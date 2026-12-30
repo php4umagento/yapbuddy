@@ -772,7 +772,7 @@ function AccountPageInner() {
       { id: "memory", label: t("account.tab.memory") },
       { id: "ledger", label: t("account.tab.ledger") },
       { id: "brain", label: t("account.tab.brain") },
-      { id: "plan", label: deployMode === "selfhosted" ? "Server" : t("account.tab.plan") },
+      { id: "plan", label: deployMode === "selfhosted" ? t("account.tab.server") : t("account.tab.plan") },
       { id: "access", label: t("account.tab.access") },
     ],
     [t, deployMode],
@@ -1530,7 +1530,7 @@ function AccountPageInner() {
 
           <ProductPanel id="plan" active={tab === "plan"}>
             {deployMode === "selfhosted" && !devLogin && (
-              <Link className="btn-primary" href="/server">Manage voice, privacy and usage</Link>
+              <Link className="btn-primary" href="/server">{t("account.manageServer")}</Link>
             )}
             {telemetry ? (
               <div className="card">

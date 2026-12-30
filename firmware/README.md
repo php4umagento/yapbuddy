@@ -4,9 +4,14 @@ PlatformIO project. **Day-1 runbook:** [docs/DAY1_STICK.md](../docs/DAY1_STICK.m
 
 ## Prerequisites
 
-- PlatformIO (`.venv-pio` in repo root, or system `pio`)
-- Stick on USB-C (data cable)
-- Core reachable on LAN (`CORE_HOST` = Mac IP, not localhost)
+- PlatformIO. `.venv-pio` (repo root) is gitignored and machine/OS-specific — create it fresh on each machine, don't copy it over:
+  ```bash
+  python3 -m venv .venv-pio && .venv-pio/bin/pip install platformio
+  ```
+  (or use a system `pio`)
+- Stick on USB-C (data cable). **Linux:** your user needs the `dialout` group (`sudo usermod -aG dialout "$USER"`, then re-login) or uploads/monitor fail with `Permission denied` on `/dev/ttyUSB0`/`/dev/ttyACM0`.
+- Core reachable on LAN (`CORE_HOST` = this machine's LAN IP, not localhost — `ipconfig getifaddr en0` on macOS, `ip route get 1.1.1.1` on Linux)
+- `secrets.local.ini` is gitignored too — copy it fresh from `secrets.local.ini.example` per checkout (see [Flash (CLI)](#flash-cli--optional) below)
 
 ## Version
 

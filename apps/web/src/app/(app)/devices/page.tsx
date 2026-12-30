@@ -105,8 +105,8 @@ function DevicesPageInner() {
     t(pairProfile.pairCopy[key] ?? key, vars), [pairProfile, t]);
   const [tab, setTab] = useTabParam<DevicesTab>({
     tabs: DEVICES_TABS,
-    // Empty accounts land on Pair immediately (no flash of empty Sticks).
-    defaultTab: "pair",
+    // Empty accounts land on the short empty state with Pair and Flash.
+    defaultTab: "sticks",
   });
   const [clientsLoaded, setClientsLoaded] = useState(false);
   const autoTabDone = useRef(false);
@@ -172,14 +172,14 @@ function DevicesPageInner() {
   /** Distinct boards on this account — header lists latest firmware per model only when mixed. */
   const stickModels = [...new Set(sticks.map((c) => c.deviceModel || DEFAULT_DEVICE_MODEL))].sort();
 
-  // First load: already paired → Sticks list; empty → stay on Pair (default).
+  // First load: already paired → Sticks list; empty → short empty state on Sticks.
   // Respect an explicit ?tab= from the URL.
   useEffect(() => {
     if (!clientsLoaded || autoTabDone.current) return;
     autoTabDone.current = true;
     if (searchParams.get("tab")) return;
-    if (sticks.length > 0) setTab("sticks");
-  }, [clientsLoaded, sticks.length, searchParams, setTab]);
+    setTab("sticks");
+  }, [clientsLoaded, searchParams, setTab]);
   const browsers = clients.filter((c) => c.kind !== "stick");
 
   async function revokeClient(id: string) {
@@ -440,7 +440,7 @@ function DevicesPageInner() {
                   </div>
                 ) : null}
                 {c.hostedLimits && <div className="devices-stick-stats-wide">
-                  <dt>Monthly turns used · {c.monthlyUsed}</dt>
+                  <dt>{t("devices.monthlyUsed", { n: c.monthlyUsed ?? 0 })}</dt>
                   <dd>
                     <form onSubmit={e => {
                       e.preventDefault();
@@ -448,13 +448,13 @@ function DevicesPageInner() {
                       void api(`/api/clients/${c.id}/allowance`, { method: "PATCH", body: JSON.stringify({limit: raw === "" ? null : Number(raw)}) })
                         .then(refresh).catch(err => setError(String(err)));
                     }}>
-                      <label>Device limit <input name="limit" type="number" min={0} max={650} placeholder="Shared pool" defaultValue={c.monthlyLimit ?? ""} /></label>
-                      <button type="submit" className="btn-ghost">Save limit</button>
+                      <label>{t("devices.deviceLimit")} <input name="limit" type="number" min={0} max={650} placeholder={t("devices.sharedPool")} defaultValue={c.monthlyLimit ?? ""} /></label>
+                      <button type="submit" className="btn-ghost">{t("devices.saveLimit")}</button>
                     </form>
                     {c.plus && <button type="button" className="btn-ghost" disabled={c.preferred} onClick={() =>
                       void api(`/api/clients/${c.id}/allowance`, { method: "PATCH", body: JSON.stringify({preferred:true}) })
                         .then(refresh).catch(err => setError(String(err)))
-                    }>{c.preferred ? "Kept on downgrade" : "Keep this device if I downgrade"}</button>}
+                    }>{c.preferred ? t("devices.keptOnDowngrade") : t("devices.keepOnDowngrade")}</button>}
                   </dd>
                 </div>}
                 <div className="devices-stick-stats-wide devices-volume">
@@ -564,6 +564,7 @@ function DevicesPageInner() {
         ) : (
           <div className="card devices-empty">
             <p className="devices-empty-title">{t("devices.noSticksYet")}</p>
+            <p className="muted">{t("devices.noSticksTalk")}</p>
             <p className="muted">{t("devices.noSticksHint")}</p>
             <div className="devices-empty-actions">
               <button type="button" className="btn-primary" onClick={() => setTab("pair")}>
@@ -571,6 +572,9 @@ function DevicesPageInner() {
               </button>
               <Link href="/setup/flash" className="btn-secondary">
                 {t("devices.openFlash")}
+              </Link>
+              <Link href="/talk" className="btn-secondary">
+                {t("devices.openTalk")}
               </Link>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { abuse } from "../util/abuse.js";
 import type { Env } from "@yapbuddy/config";
 import {
   PROTOCOL_VERSION,
@@ -296,7 +297,8 @@ export function attachGateway(opts: {
   opts.wss.on("connection", (ws, req) => {
     let session: LiveSession | null = null;
     ws.on("error", () => ws.terminate());
-    anonymous.set(ws, floodKey(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"])));
+    const socketIp = floodKey(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]));
+    anonymous.set(ws, socketIp);
     const victim = anonymousVictim(anonymous, anonymous.get(ws)!);
     if (victim) {
       anonymous.delete(victim);
@@ -339,7 +341,7 @@ export function attachGateway(opts: {
       return Boolean(row) && ws.readyState === ws.OPEN;
     }
     /** Per-socket key for JSON control-frame flood limit (binary audio excluded). */
-    const connFloodKey = `${floodKey(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]))}:${Math.random().toString(36).slice(2, 10)}`;
+    const connFloodKey = `${socketIp}:${Math.random().toString(36).slice(2, 10)}`;
 
     const send = (msg: object) => {
       if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ v: PROTOCOL_VERSION, ...msg }));
@@ -368,7 +370,12 @@ export function attachGateway(opts: {
         ? data.reduce((sum, part) => sum + part.byteLength, 0)
         : data.byteLength;
       const limit = FLOOD.wsText;
-      if ((!isBinary && !rateOk(limit.name, connFloodKey, limit.max, limit.windowMs)) ||
+      if (!isBinary && !rateOk(limit.name, connFloodKey, limit.max, limit.windowMs)) {
+        abuse.record(socketIp, "rate_limited", "ws");
+        ws.terminate();
+        return;
+      }
+      if (abuse.retryAfter(socketIp) ||
           queuedFrames >= MAX_QUEUE_FRAMES || queuedBytes + size > MAX_QUEUE_BYTES ||
           totalQueuedBytes + size > MAX_TOTAL_QUEUE_BYTES) {
         ws.terminate();
@@ -383,6 +390,10 @@ export function attachGateway(opts: {
       msgChain = msgChain
         .then(async () => {
           try {
+            if (abuse.retryAfter(socketIp)) {
+              ws.terminate();
+              return;
+            }
             if (session?.privateAnnouncement) await session.privateAnnouncement;
             if (ws.readyState !== ws.OPEN) return;
             if (session) hub.touch(session);
@@ -420,6 +431,7 @@ export function attachGateway(opts: {
             try {
               raw = JSON.parse(String(data));
             } catch {
+              abuse.record(socketIp, "malformed", "ws");
               send({ type: "error", code: "bad_message", message: "invalid message" });
               return;
             }
@@ -431,6 +443,7 @@ export function attachGateway(opts: {
                 console.log(JSON.stringify({ msg: "unknown_message_type", type }));
               } else {
                 console.warn(JSON.stringify({ msg: "bad_message", error: parsed.error.message }));
+                abuse.record(socketIp, "malformed", "ws");
                 send({ type: "error", code: "bad_message", message: "invalid message" });
               }
               return;
@@ -1177,9 +1190,9 @@ export function attachGateway(opts: {
             ws.close();
             return;
           }
-          const helloIp = floodKey(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]));
           const h = FLOOD.wsHello;
-          if (!rateOk(h.name, helloIp, h.max, h.windowMs)) {
+          if (!rateOk(h.name, socketIp, h.max, h.windowMs)) {
+            abuse.record(socketIp, "rate_limited", "ws");
             send({ type: "error", code: "rate_limited", message: "too many hellos, wait" });
             ws.close();
             return;
@@ -1199,12 +1212,14 @@ export function attachGateway(opts: {
 
           if (msg.kind === "stick") {
             if (!msg.authToken) {
+              abuse.record(socketIp, "unauthorized", "ws");
               send({ type: "error", code: "auth_required", message: "device token required" });
               return;
             }
             const client = await clients.findByDeviceToken(msg.authToken);
             if (!client) {
               // Stick must clear NVS token and show pair code again.
+              abuse.record(socketIp, "unauthorized", "ws");
               send({ type: "error", code: "auth_invalid", message: "unknown device" });
               return;
             }
@@ -1543,6 +1558,7 @@ export function attachGateway(opts: {
           }
           if (!consumed) {
             notePairFail(ip);
+            abuse.record(socketIp, "unauthorized", "ws");
             console.warn(JSON.stringify({ msg: "pair_invalid" }));
             send({ type: "error", code: "pair_invalid", message: "invalid or expired code" });
             return;

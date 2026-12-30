@@ -1,3 +1,4 @@
+import { abuse } from "./util/abuse.js";
 import { listenForStickChanges } from "./gateway/stickPrivacy.js";
 import { createStripe } from "./hosted/stripe.js";
 import { sendBillingNotices } from "./hosted/notices.js";
@@ -156,8 +157,14 @@ async function main() {
     const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
     if (pathname === "/ws" || pathname === "/ws/agents/plugin") {
       const ip = floodKey(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]));
+      const retry = abuse.retryAfter(ip);
+      if (retry) {
+        socket.end(`HTTP/1.1 429 Too Many Requests\r\nRetry-After: ${retry}\r\nConnection: close\r\n\r\n`);
+        return;
+      }
       const { name, max, windowMs } = FLOOD.wsConnect;
       if (!rateOk(name, ip, max, windowMs)) {
+        abuse.record(ip, "rate_limited", pathname === "/ws" ? "ws" : "plugin");
         socket.write("HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n");
         socket.destroy();
         return;

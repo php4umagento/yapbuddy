@@ -28,7 +28,10 @@ export function useInView<T extends Element>(
     if (!el) return;
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return;
+        if (!entry?.isIntersecting) {
+          if (!once) setInView(false);
+          return;
+        }
         setInView(true);
         if (once) io.disconnect();
       },

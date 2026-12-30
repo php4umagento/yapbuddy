@@ -133,3 +133,53 @@ describe("hosted Turnstile", () => {
     expect(await res.json()).toEqual({ error: "turnstile_required" });
   });
 });
+
+describe("API abuse guard", () => {
+  function client(address: string, dev: "0" | "1" = "0") {
+    const api = app(dev);
+    return (path: string, init?: RequestInit) => api.fetch(new Request("http://core" + path, init), {
+      incoming: { socket: { remoteAddress: address } },
+    });
+  }
+
+  it("blocks repeated 401s before reading more bodies, without blocking health or other IPs", async () => {
+    const request = client("203.0.113.30");
+    for (let i = 0; i < 20; i++) expect((await request("/api/clients")).status).toBe(401);
+    const blocked = await request("/api/support/report", { method: "POST", body: "{" });
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("Retry-After")).toBe("900");
+    expect(await blocked.json()).toEqual({ error: "temporarily_blocked" });
+    expect((await request("/healthz")).status).toBe(200);
+    expect((await client("203.0.113.31")("/api/clients")).status).toBe(401);
+  });
+
+  it("handles invalid JSON as a client error and includes oversized bodies", async () => {
+    const request = client("203.0.113.32", "1");
+    for (let i = 0; i < 9; i++) {
+      const res = await request("/api/auth/dev-login", { method: "POST", body: "{" });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_json" });
+    }
+    expect((await request("/api/clients", {
+      method: "POST", headers: { "content-length": "2097153" }, body: "x",
+    })).status).toBe(413);
+    expect((await request("/api/clients")).status).toBe(429);
+  });
+
+  it("counts only unmatched routes and ignores expired-session polling", async () => {
+    const request = client("203.0.113.33");
+    for (let i = 0; i < 30; i++) {
+      expect((await request("/api/owner/server")).status).toBe(404);
+      expect((await request("/api/billing/usage")).status).toBe(401);
+    }
+    for (let i = 0; i < 30; i++) expect((await request("/api/missing-" + i)).status).toBe(404);
+    expect((await request("/api/clients")).headers.get("Retry-After")).toBe("1800");
+  });
+
+  it("escalates repeated IP flood rejections", async () => {
+    const request = client("203.0.113.34");
+    for (let i = 0; i < 180; i++) expect((await request("/api/owner/server")).status).toBe(404);
+    for (let i = 0; i < 10; i++) expect((await request("/api/owner/server")).status).toBe(429);
+    expect((await request("/api/clients")).headers.get("Retry-After")).toBe("3600");
+  });
+});

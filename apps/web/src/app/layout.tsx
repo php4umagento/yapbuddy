@@ -25,7 +25,7 @@ const SIGNED_IN_SCRIPT = `try{if(localStorage.getItem("${SIGNED_IN_KEY}"))docume
 const siteUrl = "https://yapbuddy.com";
 const title = "YapBuddy";
 const description =
-  "Talk to your AI buddy in your browser, on an M5StickS3 or on a Waveshare AMOLED.";
+  "Talk out loud to an AI voice buddy in your browser, on a pocket-sized M5StickS3 or a Waveshare AMOLED. Hosted for you, or self-hosted on your own server.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

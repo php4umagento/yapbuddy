@@ -5,7 +5,7 @@ describe("getStartedState", () => {
   it("new hosted user: subscribe is next, card shown", () => {
     const s = getStartedState({ hostedCapabilities: true, blockReason: "billing_required", sticks: [] });
     expect(s.hidden).toBe(false);
-    expect(s.steps.map((x) => x.key)).toEqual(["subscribe", "device", "talk"]);
+    expect(s.steps.map((x) => x.key)).toEqual(["subscribe", "talk", "device"]);
     expect(s.next).toBe("subscribe");
   });
 
@@ -20,13 +20,19 @@ describe("getStartedState", () => {
   it("quota limits still count as subscribed", () => {
     const s = getStartedState({ hostedCapabilities: true, blockReason: "quota_daily", sticks: [] });
     expect(s.steps[0]).toEqual({ key: "subscribe", done: true });
-    expect(s.next).toBe("device");
+    expect(s.next).toBe("talk");
   });
 
   it("self-host has no subscribe step", () => {
     const s = getStartedState({ hostedCapabilities: false, sticks: [{ online: true }] });
-    expect(s.steps.map((x) => x.key)).toEqual(["device", "talk"]);
+    expect(s.steps.map((x) => x.key)).toEqual(["talk", "device"]);
     expect(s.next).toBe("talk");
+  });
+
+  it("unpaired self-host still starts with browser talk", () => {
+    const s = getStartedState({ hostedCapabilities: false, sticks: [] });
+    expect(s.next).toBe("talk");
+    expect(s.steps.find((x) => x.key === "device")?.done).toBe(false);
   });
 
   it("paired but offline is flagged", () => {
