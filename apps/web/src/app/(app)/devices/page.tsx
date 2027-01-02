@@ -15,6 +15,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 import { api } from "@/lib/api";
+import { errorText } from "@/lib/errorText";
 import { accountSignInHref, isAuthRequiredError } from "@/lib/session";
 import { StickPairPreview } from "@/components/StickPairPreview";
 import { flashSetupProfile, type PairCopyKey } from "@/lib/deviceSetup";
@@ -142,9 +143,9 @@ function DevicesPageInner() {
         window.location.replace(accountSignInHref("/devices"));
         return;
       }
-      setError(String(e));
+      setError(errorText(e, t));
     });
-  }, [refresh]);
+  }, [refresh, t]);
 
   // Stick Online/Offline from live WS presence; poll faster while waiting for a new pair.
   useEffect(() => {
@@ -191,7 +192,7 @@ function DevicesPageInner() {
       setInfo(t("devices.unlinked"));
       await refresh();
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e, t));
     } finally {
       setBusy(false);
     }
@@ -209,7 +210,7 @@ function DevicesPageInner() {
         body: JSON.stringify({ speakerVolume: clamped }),
       });
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e, t));
       await refresh();
     }
   }
@@ -255,7 +256,7 @@ function DevicesPageInner() {
       } else if (msg.includes("409") || msg.includes("no_update")) {
         setError(t("devices.otaNone"));
       } else {
-        setError(msg);
+        setError(errorText(e, t));
       }
     } finally {
       setBusy(false);
@@ -283,12 +284,12 @@ function DevicesPageInner() {
       setInfo(res.text ? t("devices.nudgeSent", { line: res.text }) : t("devices.nudgeOk"));
     } catch (e) {
       const msg = String(e);
-      if (msg.includes("409") || msg.toLowerCase().includes("offline")) {
-        setError(t("devices.nudgeOffline"));
-      } else if (msg.toLowerCase().includes("busy")) {
+      if (msg.toLowerCase().includes("busy")) {
         setError(t("devices.nudgeBusy"));
+      } else if (msg.includes("409") || msg.toLowerCase().includes("offline")) {
+        setError(t("devices.nudgeOffline"));
       } else {
-        setError(msg);
+        setError(errorText(e, t));
       }
     } finally {
       setBusy(false);
@@ -319,7 +320,7 @@ function DevicesPageInner() {
       await refresh();
     } catch (e) {
       setClaimed(false);
-      setError(String(e));
+      setError(errorText(e, t));
     } finally {
       setBusy(false);
     }
@@ -446,14 +447,14 @@ function DevicesPageInner() {
                       e.preventDefault();
                       const raw = new FormData(e.currentTarget).get("limit");
                       void api(`/api/clients/${c.id}/allowance`, { method: "PATCH", body: JSON.stringify({limit: raw === "" ? null : Number(raw)}) })
-                        .then(refresh).catch(err => setError(String(err)));
+                        .then(refresh).catch(err => setError(errorText(err, t)));
                     }}>
                       <label>{t("devices.deviceLimit")} <input name="limit" type="number" min={0} max={650} placeholder={t("devices.sharedPool")} defaultValue={c.monthlyLimit ?? ""} /></label>
                       <button type="submit" className="btn-ghost">{t("devices.saveLimit")}</button>
                     </form>
                     {c.plus && <button type="button" className="btn-ghost" disabled={c.preferred} onClick={() =>
                       void api(`/api/clients/${c.id}/allowance`, { method: "PATCH", body: JSON.stringify({preferred:true}) })
-                        .then(refresh).catch(err => setError(String(err)))
+                        .then(refresh).catch(err => setError(errorText(err, t)))
                     }>{c.preferred ? t("devices.keptOnDowngrade") : t("devices.keepOnDowngrade")}</button>}
                   </dd>
                 </div>}

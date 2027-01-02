@@ -10,6 +10,7 @@ import {
   storeHostedPending,
 } from "@/lib/hostedPending";
 import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/errorText";
 
 export { storeHostedPending };
 
@@ -151,7 +152,7 @@ export function HostedConsentGate({
       }
       reload();
     } catch (err) {
-      setError(String(err));
+      setError(errorText(err, t));
     } finally {
       setBusy(false);
     }

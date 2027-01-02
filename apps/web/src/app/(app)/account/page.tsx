@@ -13,6 +13,7 @@ import { api, getToken, setToken } from "@/lib/api";
 import { AGENT_PLUGIN_SOURCE, AGENT_SETUP_PATH } from "@/lib/agentIntegrations";
 import { safeAppNext, SESSION_EVENT, signOut } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/errorText";
 import {
   fetchHostedGate,
   flushHostedPending,
@@ -151,7 +152,7 @@ function LedgerPanel() {
         setNote(t("account.ledgerDeleted"));
         return reload();
       })
-      .catch((err) => setNote(String(err)));
+      .catch((err) => setNote(errorText(err, t)));
   };
 
   const clearAll = () => {
@@ -169,7 +170,7 @@ function LedgerPanel() {
         setNote(t("account.ledgerCleared"));
         return reload(filterBook);
       })
-      .catch((err) => setNote(String(err)));
+      .catch((err) => setNote(errorText(err, t)));
   };
 
   if (!loaded) return null;
@@ -278,7 +279,7 @@ function MemoryPanel({ onLivesChange }: { onLivesChange: (lives: string) => void
         if (key === "lives") onLivesChange(r.facts?.lives ?? "");
         setNote(t("account.memorySaved"));
       })
-      .catch((err) => setNote(String(err)));
+      .catch((err) => setNote(errorText(err, t)));
   };
 
   const forgetKey = (key: MemoryKey) => {
@@ -292,7 +293,7 @@ function MemoryPanel({ onLivesChange }: { onLivesChange: (lives: string) => void
         if (key === "lives") onLivesChange("");
         setNote(t("account.memorySaved"));
       })
-      .catch((err) => setNote(String(err)));
+      .catch((err) => setNote(errorText(err, t)));
   };
 
   const clearAll = () => {
@@ -304,7 +305,7 @@ function MemoryPanel({ onLivesChange }: { onLivesChange: (lives: string) => void
         onLivesChange("");
         setNote(t("account.memoryCleared"));
       })
-      .catch((err) => setNote(String(err)));
+      .catch((err) => setNote(errorText(err, t)));
   };
 
   if (!loaded) return null;
@@ -424,13 +425,13 @@ function AgentBrainCard({
         setNote(t("account.agentSaved"));
         onSaved(r.persona);
       })
-      .catch((err) => setNote(String(err)));
+      .catch((err) => setNote(errorText(err, t)));
   };
 
   const connectPipedream = () => {
     void api<{ url: string }>("/api/account/pipedream/connect", { method: "POST" })
       .then((r) => window.open(r.url, "_blank", "noopener"))
-      .catch((err) => setNote(String(err)));
+      .catch((err) => setNote(errorText(err, t)));
   };
 
   const testDetail = (code: string) => {
@@ -467,7 +468,7 @@ function AgentBrainCard({
           );
         }
       })
-      .catch((err) => setNote(String(err)))
+      .catch((err) => setNote(errorText(err, t)))
       .finally(() => setTesting(false));
   };
 
@@ -978,7 +979,7 @@ function AccountPageInner() {
       setTab("buddy");
       refresh();
     } catch (err) {
-      showStatus(String(err), "error");
+      showStatus(errorText(err, t), "error");
     }
   };
 
@@ -1023,7 +1024,7 @@ function AccountPageInner() {
       window.location.href = url;
     } catch (err) {
       setCheckingOut(false);
-      showStatus(String(err).includes("already_subscribed") ? t("billing.alreadySubscribed") : String(err), "error");
+      showStatus(errorText(err, t), "error");
     }
   };
 
@@ -1294,7 +1295,7 @@ function AccountPageInner() {
                       setPickerOpen(false);
                       showStatus(t("devices.characterSet", { characterId }), "ok");
                     })
-                    .catch((err) => showStatus(String(err), "error"))
+                    .catch((err) => showStatus(errorText(err, t), "error"))
                     .finally(() => setPickerBusy(false));
                 }}
               />
@@ -1558,7 +1559,7 @@ function AccountPageInner() {
                               "ok",
                             );
                           })
-                          .catch((err) => showStatus(String(err), "error"));
+                          .catch((err) => showStatus(errorText(err, t), "error"));
                       }}
                     />
                     <span>{t("account.telemetryOptIn")}</span>
@@ -1663,7 +1664,7 @@ function AccountPageInner() {
                         .then((r) => {
                           window.location.href = r.url;
                         })
-                        .catch((err) => showStatus(String(err), "error"))
+                        .catch((err) => showStatus(errorText(err, t), "error"))
                     }
                   >
                     {t("account.manageBilling")}
@@ -1754,7 +1755,7 @@ function AccountPageInner() {
                         a.click();
                         URL.revokeObjectURL(url);
                       })
-                      .catch((err) => showStatus(String(err), "error"));
+                      .catch((err) => showStatus(errorText(err, t), "error"));
                   }}
                 >
                   {t("account.privacyExport")}
@@ -1795,7 +1796,7 @@ function AccountPageInner() {
                       setPersona(null);
                       showStatus(t("account.privacyDeleted"), "ok");
                     })
-                    .catch((err) => showStatus(String(err), "error"));
+                    .catch((err) => showStatus(errorText(err, t), "error"));
                 }}
               >
                 {t("account.privacyDelete")}

@@ -441,7 +441,9 @@ export function TalkClient() {
             setCaption(soft);
             setStatus(soft);
           } else {
-            setStatus(`error: ${msg.message}`);
+            setStatus(msg.code?.startsWith("auth_") || msg.code === "rate_limited"
+              ? tRef.current(msg.code === "rate_limited" ? "error.tooMany" : "error.signIn")
+              : msg.message ?? tRef.current("error.generic"));
           }
           // Always leave thinking/talking — face.state idle can be lost if the socket blips.
           setFace("idle");

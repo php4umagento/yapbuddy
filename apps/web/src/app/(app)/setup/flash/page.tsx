@@ -5,6 +5,7 @@ import Script from "next/script";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/errorText";
 import { DeviceStick, type StickSetupScreen } from "@/components/DeviceStick";
 import { useInView, usePrefersReducedMotion } from "@/lib/motion";
 import {
@@ -623,7 +624,7 @@ export default function FlashPage() {
           reportStickLang(res, lang);
         }
       } catch (err) {
-        setLangMsg(err instanceof Error ? err.message : String(err), "error");
+        setLangMsg(errorText(err, t), "error");
       } finally {
         // Opened only for this — release USB so Install / Improv can claim it.
         if (fresh) {
@@ -674,7 +675,7 @@ export default function FlashPage() {
     try {
       await ensureSerial();
     } catch (err) {
-      setWifiMsg(err instanceof Error ? err.message : String(err), "error");
+      setWifiMsg(errorText(err, t), "error");
     } finally {
       const s = serialRef.current;
       serialRef.current = null;
@@ -685,7 +686,7 @@ export default function FlashPage() {
       }
       setUsbChecking(false);
     }
-  }, [ensureSerial, setWifiMsg]);
+  }, [ensureSerial, setWifiMsg, t]);
 
   const wifiCmd = useCallback(
     async (cmd: string): Promise<string[]> => {
@@ -734,7 +735,7 @@ export default function FlashPage() {
       void markSetupProgress(progressHw, ["core_cfg_sent"]);
     } catch (err) {
       autoCoreAttemptedRef.current = false;
-      setCfgMsg(err instanceof Error ? err.message : String(err), "error");
+      setCfgMsg(errorText(err, t), "error");
     } finally {
       setCfgBusy(false);
     }
@@ -749,7 +750,7 @@ export default function FlashPage() {
       const n = slots.filter(Boolean).length;
       setWifiMsg(t("flash.savedNetworksCount", { n, max: slots.length || profile.wifiSlots }), "ok");
     } catch (err) {
-      setWifiMsg(err instanceof Error ? err.message : String(err), "error");
+      setWifiMsg(errorText(err, t), "error");
     } finally {
       setWifiBusy(false);
     }
@@ -806,7 +807,7 @@ export default function FlashPage() {
         setWifiSlots(slots);
         setWifiMsg(t("flash.deleted"), "ok");
       } catch (err) {
-        setWifiMsg(err instanceof Error ? err.message : String(err), "error");
+        setWifiMsg(errorText(err, t), "error");
       } finally {
         setWifiBusy(false);
       }
@@ -822,7 +823,7 @@ export default function FlashPage() {
       setWifiSlots(slots);
       setWifiMsg(t("flash.cleared"), "ok");
     } catch (err) {
-      setWifiMsg(err instanceof Error ? err.message : String(err), "error");
+      setWifiMsg(errorText(err, t), "error");
     } finally {
       setWifiBusy(false);
     }
@@ -1071,7 +1072,7 @@ export default function FlashPage() {
                         onClick={() =>
                           void ensureSerial()
                             .then(() => setWifiMsg(t("flash.usbConnected"), "ok"))
-                            .catch((e) => setWifiMsg(String(e), "error"))
+                            .catch((e) => setWifiMsg(errorText(e, t), "error"))
                         }
                       >
                         {t("flash.connectUsb")}
